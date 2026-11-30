@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "MuseBell-Duo",
+    "description": "Extension name"
+  },
+  "appDesc": {
+    "message": "Museのための呼び鈴。承認が必要になった時、長い応答が終わった時、裏のチャットに結果が届いた時に、音と／またはOS通知で知らせます。100%ローカル、トラッキングなし。",
+    "description": "Extension description"
+  }
+}

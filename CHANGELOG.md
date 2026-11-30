@@ -12,6 +12,8 @@ All notable changes to MuseBell-Duo are documented here.
 - Floating bell button with the settings panel (events, threshold, delivery) — the only visible surface, because the PWA window has no toolbar for a popup.
 - Clicking an OS notification focuses the Muse window/tab that called.
 - 100% local: no tracking, no external requests; settings live in local extension storage.
+- English/Japanese UI and extension metadata (Chrome i18n locales; the panel and notifications follow the browser language).
+- Pre-release security pass recorded in docs/design.md: minimal permissions (storage + notifications, muse.ai only), the notification channel validates its sender and caps message text, and the panel renders everything with textContent inside a closed shadow root.
 
 ### 日本語
 
@@ -20,3 +22,5 @@ All notable changes to MuseBell-Duo are documented here.
 - フローティングのベルボタンと設定パネル（イベント、閾値、届け方）が唯一の見える部分。PWA ウィンドウにはポップアップ用のツールバーが無いため。
 - OS 通知をクリックすると、呼んだ Muse のウィンドウ／タブにフォーカスする。
 - 100% ローカル。トラッキングも外部リクエストもなく、設定は拡張のローカルストレージにだけ置く。
+- UI と拡張メタデータの日英対応（Chrome i18n ロケール。パネルと通知はブラウザの言語に従う）。
+- リリース前セキュリティ点検を docs/design.md に記録（権限は最小限、通知経路は送信元検証と文字列の上限チェック、パネルは closed な Shadow DOM 内で textContent 描画のみ）。

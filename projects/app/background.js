@@ -6,17 +6,26 @@
 
 const notificationTabs = new Map();
 
+// Only plain strings of bounded length ever reach a notification, whatever
+// the sender put in the message.
+function cleanText(value, fallback, max) {
+  if (typeof value !== 'string') return fallback;
+  return value.slice(0, max);
+}
+
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (!msg || msg.type !== 'musebell-notify') return;
+  if (!msg || typeof msg !== 'object' || msg.type !== 'musebell-notify') return;
+  // Messages are accepted only from this extension's own content scripts
+  // running on muse.ai tabs.
+  if (!sender.tab || typeof sender.tab.id !== 'number') return;
+  if (typeof sender.url !== 'string' || !sender.url.startsWith('https://muse.ai/')) return;
   const id = `musebell-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  if (sender.tab) {
-    notificationTabs.set(id, { tabId: sender.tab.id, windowId: sender.tab.windowId });
-  }
+  notificationTabs.set(id, { tabId: sender.tab.id, windowId: sender.tab.windowId });
   chrome.notifications.create(id, {
     type: 'basic',
     iconUrl: 'icons/icon128.png',
-    title: msg.title || 'MuseBell-Duo',
-    message: msg.message || '',
+    title: cleanText(msg.title, 'MuseBell-Duo', 120),
+    message: cleanText(msg.message, '', 240),
     priority: 2,
     requireInteraction: msg.kind === 'approval',
   });

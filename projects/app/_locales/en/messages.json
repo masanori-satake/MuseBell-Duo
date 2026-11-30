@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "MuseBell-Duo",
+    "description": "Extension name"
+  },
+  "appDesc": {
+    "message": "A call bell for your Muse. Rings a sound and/or an OS notification when Muse asks for your approval, finishes a long reply, or something arrives in a background chat. 100% local, no tracking.",
+    "description": "Extension description"
+  }
+}
