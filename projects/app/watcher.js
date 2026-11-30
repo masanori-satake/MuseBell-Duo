@@ -218,7 +218,12 @@
     "reject",
     "cancel",
     "no",
+    "don't allow",
     "拒否",
+    "却下",
+    "許可しない",
+    "許可しません",
+    "承認しない",
     "キャンセル",
     "いいえ",
     "中止",
@@ -246,17 +251,28 @@
     return (btn.textContent || "").trim().toLowerCase();
   }
 
+  // Deny is tested before approve: the real Muse approval card pairs
+  // 「許可する」 with 「許可しない」, and the deny label also starts with
+  // the approve word 「許可」 — an approve-first check misreads it.
+  function classifyButton(btn) {
+    const label = buttonLabel(btn);
+    if (!label) return null;
+    if (DENY_WORDS.some((w) => label === w || label.startsWith(w)))
+      return "deny";
+    if (APPROVE_WORDS.some((w) => label === w || label.startsWith(w)))
+      return "approve";
+    return null;
+  }
+
   function looksLikeApprovalDialog(el) {
     const buttons = el.querySelectorAll("button");
     if (buttons.length < 1) return false;
     let hasApprove = false;
     let hasDeny = false;
     buttons.forEach((b) => {
-      const label = buttonLabel(b);
-      if (APPROVE_WORDS.some((w) => label === w || label.startsWith(w)))
-        hasApprove = true;
-      if (DENY_WORDS.some((w) => label === w || label.startsWith(w)))
-        hasDeny = true;
+      const kind = classifyButton(b);
+      if (kind === "approve") hasApprove = true;
+      if (kind === "deny") hasDeny = true;
     });
     // A modal that pairs an affirmative action with a way out is treated as
     // "needs the user". A lone affirmative button in a dialog counts too:
@@ -278,6 +294,39 @@
     );
     candidates.forEach((el) => {
       if (isVisible(el) && looksLikeApprovalDialog(el)) found.push(el);
+    });
+    return found;
+  }
+
+  // Muse's approval prompt is not a modal: it is an inline card in the
+  // chat stream (verified on the real machine, 2026-11-30). Find those
+  // too: from each visible deny button, walk up to the smallest ancestor
+  // that also holds an approve button, and treat that as the prompt —
+  // bounded by button count and text size so ordinary page sections
+  // with a stray pair of buttons do not qualify.
+  function findInlinePrompts() {
+    const found = [];
+    const buttons = document.querySelectorAll("button");
+    buttons.forEach((btn) => {
+      if (!isVisible(btn) || classifyButton(btn) !== "deny") return;
+      let el = btn.parentElement;
+      for (let depth = 0; depth < 8 && el; depth++) {
+        const inner = el.querySelectorAll("button");
+        let hasApprove = false;
+        inner.forEach((b) => {
+          if (classifyButton(b) === "approve") hasApprove = true;
+        });
+        if (hasApprove) {
+          if (
+            inner.length <= 6 &&
+            (el.textContent || "").length <= 1500 &&
+            !found.includes(el)
+          )
+            found.push(el);
+          break;
+        }
+        el = el.parentElement;
+      }
     });
     return found;
   }
@@ -420,8 +469,11 @@
       }
     }
 
-    // Approval / input dialogs.
+    // Approval / input prompts: modal dialogs and inline cards.
     const dialogs = findApprovalDialogs();
+    findInlinePrompts().forEach((el) => {
+      if (!dialogs.includes(el)) dialogs.push(el);
+    });
     setAttention(dialogs.length > 0);
     const currentKeys = new Set();
     dialogs.forEach((el) => {
