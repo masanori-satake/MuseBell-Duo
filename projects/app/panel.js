@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // MuseBell-Duo floating settings panel (content script).
 // The Muse app runs as an installed PWA window with no browser toolbar,
@@ -10,45 +10,47 @@
   const bell = window.MuseBell;
   if (!bell) return;
 
-  const lang = (navigator.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+  const lang = (navigator.language || "en").toLowerCase().startsWith("ja")
+    ? "ja"
+    : "en";
   const L = {
     ja: {
-      title: 'MuseBell-Duo 設定',
-      approval: '承認・入力が必要になったら知らせる',
-      completion: '長い応答が終わったら知らせる',
-      sidechat: '別のチャットに結果が届いたら知らせる',
-      threshold: '完了通知の閾値（ぐるぐるが続いた時間）',
-      minutes: '分以上',
-      delivery: '通知方法',
-      both: '音とメッセージ',
-      sound: '音のみ',
-      toast: 'メッセージのみ',
-      test: '通知テスト',
-      note: '設定はこの端末にだけ保存されます。外部に送信される情報はありません。',
-      open: 'MuseBell-Duo の設定を開く',
+      title: "MuseBell-Duo 設定",
+      approval: "承認・入力が必要になったら知らせる",
+      completion: "長い応答が終わったら知らせる",
+      sidechat: "別のチャットに結果が届いたら知らせる",
+      threshold: "完了通知の閾値（ぐるぐるが続いた時間）",
+      minutes: "分以上",
+      delivery: "通知方法",
+      both: "音とメッセージ",
+      sound: "音のみ",
+      toast: "メッセージのみ",
+      test: "通知テスト",
+      note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
+      open: "MuseBell-Duo の設定を開く",
     },
     en: {
-      title: 'MuseBell-Duo settings',
-      approval: 'Notify when approval / input is needed',
-      completion: 'Notify when a long reply finishes',
-      sidechat: 'Notify when a background chat gets a result',
-      threshold: 'Completion threshold (busy time)',
-      minutes: 'min or more',
-      delivery: 'Delivery',
-      both: 'Sound and notification',
-      sound: 'Sound only',
-      toast: 'Notification only',
-      test: 'Test notification',
-      note: 'Settings are stored only on this device. Nothing is sent anywhere.',
-      open: 'Open MuseBell-Duo settings',
+      title: "MuseBell-Duo settings",
+      approval: "Notify when approval / input is needed",
+      completion: "Notify when a long reply finishes",
+      sidechat: "Notify when a background chat gets a result",
+      threshold: "Completion threshold (busy time)",
+      minutes: "min or more",
+      delivery: "Delivery",
+      both: "Sound and notification",
+      sound: "Sound only",
+      toast: "Notification only",
+      test: "Test notification",
+      note: "Settings are stored only on this device. Nothing is sent anywhere.",
+      open: "Open MuseBell-Duo settings",
     },
   }[lang];
 
-  const host = document.createElement('div');
-  host.id = 'musebell-duo-root';
-  const shadow = host.attachShadow({ mode: 'closed' });
+  const host = document.createElement("div");
+  host.id = "musebell-duo-root";
+  const shadow = host.attachShadow({ mode: "closed" });
 
-  const style = document.createElement('style');
+  const style = document.createElement("style");
   style.textContent = `
     :host { all: initial; }
     .wrap {
@@ -109,28 +111,28 @@
     .note { margin-top: 10px; font-size: 11px; color: #666; line-height: 1.5; }
   `;
 
-  const wrap = document.createElement('div');
-  wrap.className = 'wrap';
+  const wrap = document.createElement("div");
+  wrap.className = "wrap";
 
-  const panel = document.createElement('div');
-  panel.className = 'panel';
+  const panel = document.createElement("div");
+  panel.className = "panel";
 
-  const head = document.createElement('div');
-  head.className = 'head';
+  const head = document.createElement("div");
+  head.className = "head";
   head.textContent = L.title;
   panel.appendChild(head);
 
-  const body = document.createElement('div');
-  body.className = 'body';
+  const body = document.createElement("div");
+  body.className = "body";
   panel.appendChild(body);
 
   function checkboxRow(key, labelText) {
-    const row = document.createElement('div');
-    row.className = 'row';
-    const input = document.createElement('input');
-    input.type = 'checkbox';
+    const row = document.createElement("div");
+    row.className = "row";
+    const input = document.createElement("input");
+    input.type = "checkbox";
     input.id = `mb-${key}`;
-    const label = document.createElement('label');
+    const label = document.createElement("label");
     label.htmlFor = input.id;
     label.textContent = labelText;
     row.appendChild(input);
@@ -138,61 +140,65 @@
     return { row, input };
   }
 
-  const evApproval = checkboxRow('approval', L.approval);
-  const evCompletion = checkboxRow('completion', L.completion);
-  const evSidechat = checkboxRow('sidechat', L.sidechat);
+  const evApproval = checkboxRow("approval", L.approval);
+  const evCompletion = checkboxRow("completion", L.completion);
+  const evSidechat = checkboxRow("sidechat", L.sidechat);
   body.appendChild(evApproval.row);
   body.appendChild(evCompletion.row);
   body.appendChild(evSidechat.row);
 
-  const thSub = document.createElement('div');
-  thSub.className = 'sub';
+  const thSub = document.createElement("div");
+  thSub.className = "sub";
   thSub.textContent = L.threshold;
   body.appendChild(thSub);
-  const thRow = document.createElement('div');
-  thRow.className = 'inline';
-  const thInput = document.createElement('input');
-  thInput.type = 'number';
-  thInput.min = '1';
-  thInput.max = '120';
-  thInput.step = '1';
-  const thUnit = document.createElement('span');
+  const thRow = document.createElement("div");
+  thRow.className = "inline";
+  const thInput = document.createElement("input");
+  thInput.type = "number";
+  thInput.min = "1";
+  thInput.max = "120";
+  thInput.step = "1";
+  const thUnit = document.createElement("span");
   thUnit.textContent = L.minutes;
   thRow.appendChild(thInput);
   thRow.appendChild(thUnit);
   body.appendChild(thRow);
 
-  const dlSub = document.createElement('div');
-  dlSub.className = 'sub';
+  const dlSub = document.createElement("div");
+  dlSub.className = "sub";
   dlSub.textContent = L.delivery;
   body.appendChild(dlSub);
-  const dlSelect = document.createElement('select');
-  [['both', L.both], ['sound', L.sound], ['toast', L.toast]].forEach(([value, text]) => {
-    const opt = document.createElement('option');
+  const dlSelect = document.createElement("select");
+  [
+    ["both", L.both],
+    ["sound", L.sound],
+    ["toast", L.toast],
+  ].forEach(([value, text]) => {
+    const opt = document.createElement("option");
     opt.value = value;
     opt.textContent = text;
     dlSelect.appendChild(opt);
   });
   body.appendChild(dlSelect);
 
-  const testBtn = document.createElement('button');
-  testBtn.className = 'test';
-  testBtn.type = 'button';
+  const testBtn = document.createElement("button");
+  testBtn.className = "test";
+  testBtn.type = "button";
   testBtn.textContent = L.test;
   body.appendChild(testBtn);
 
-  const note = document.createElement('div');
-  note.className = 'note';
+  const note = document.createElement("div");
+  note.className = "note";
   note.textContent = L.note;
   body.appendChild(note);
 
-  const fabWrap = document.createElement('div');
-  fabWrap.className = 'fabWrap';
-  const fab = document.createElement('button');
-  fab.className = 'fab';
-  fab.type = 'button';
+  const fabWrap = document.createElement("div");
+  fabWrap.className = "fabWrap";
+  const fab = document.createElement("button");
+  fab.className = "fab";
+  fab.type = "button";
   fab.title = L.open;
-  fab.setAttribute('aria-label', L.open);
+  fab.setAttribute("aria-label", L.open);
   fab.innerHTML =
     '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -224,7 +230,10 @@
         completion: evCompletion.input.checked,
         sidechat: evSidechat.input.checked,
       },
-      thresholdMinutes: Number.isFinite(minutes) && minutes > 0 ? minutes : base.thresholdMinutes,
+      thresholdMinutes:
+        Number.isFinite(minutes) && minutes > 0
+          ? minutes
+          : base.thresholdMinutes,
       delivery: dlSelect.value,
     };
   }
@@ -234,23 +243,32 @@
     chrome.storage.local.set({ [bell.storageKey]: next });
   }
 
-  [evApproval.input, evCompletion.input, evSidechat.input, thInput, dlSelect].forEach((el) => {
-    el.addEventListener('change', save);
+  [
+    evApproval.input,
+    evCompletion.input,
+    evSidechat.input,
+    thInput,
+    dlSelect,
+  ].forEach((el) => {
+    el.addEventListener("change", save);
   });
-  testBtn.addEventListener('click', () => bell.testNotify());
-  fab.addEventListener('click', () => {
-    panel.classList.toggle('open');
-    if (panel.classList.contains('open')) render(bell.getSettings());
+  testBtn.addEventListener("click", () => bell.testNotify());
+  fab.addEventListener("click", () => {
+    panel.classList.toggle("open");
+    if (panel.classList.contains("open")) render(bell.getSettings());
   });
 
   function applyAttention(active) {
-    fab.classList.toggle('attention', !!active);
+    fab.classList.toggle("attention", !!active);
   }
-  window.addEventListener('musebell:attention', (e) => applyAttention(e.detail.active));
+  window.addEventListener("musebell:attention", (e) =>
+    applyAttention(e.detail.active),
+  );
   applyAttention(bell.isAttention());
 
   bell.ready.then(() => render(bell.getSettings()));
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[bell.storageKey]) render(bell.getSettings());
+    if (area === "local" && changes[bell.storageKey])
+      render(bell.getSettings());
   });
 })();

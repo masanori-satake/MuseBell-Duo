@@ -13,22 +13,12 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": [
-    "storage",
-    "notifications"
-  ],
-  "host_permissions": [
-    "https://muse.ai/*"
-  ],
+  "permissions": ["storage", "notifications"],
+  "host_permissions": ["https://muse.ai/*"],
   "content_scripts": [
     {
-      "matches": [
-        "https://muse.ai/*"
-      ],
-      "js": [
-        "watcher.js",
-        "panel.js"
-      ],
+      "matches": ["https://muse.ai/*"],
+      "js": ["watcher.js", "panel.js"],
       "run_at": "document_idle"
     }
   ],

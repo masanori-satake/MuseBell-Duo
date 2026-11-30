@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 // MuseBell-Duo service worker.
 // Receives notify requests from content scripts and raises OS notifications.
@@ -9,25 +9,32 @@ const notificationTabs = new Map();
 // Only plain strings of bounded length ever reach a notification, whatever
 // the sender put in the message.
 function cleanText(value, fallback, max) {
-  if (typeof value !== 'string') return fallback;
+  if (typeof value !== "string") return fallback;
   return value.slice(0, max);
 }
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (!msg || typeof msg !== 'object' || msg.type !== 'musebell-notify') return;
+  if (!msg || typeof msg !== "object" || msg.type !== "musebell-notify") return;
   // Messages are accepted only from this extension's own content scripts
   // running on muse.ai tabs.
-  if (!sender.tab || typeof sender.tab.id !== 'number') return;
-  if (typeof sender.url !== 'string' || !sender.url.startsWith('https://muse.ai/')) return;
+  if (!sender.tab || typeof sender.tab.id !== "number") return;
+  if (
+    typeof sender.url !== "string" ||
+    !sender.url.startsWith("https://muse.ai/")
+  )
+    return;
   const id = `musebell-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  notificationTabs.set(id, { tabId: sender.tab.id, windowId: sender.tab.windowId });
+  notificationTabs.set(id, {
+    tabId: sender.tab.id,
+    windowId: sender.tab.windowId,
+  });
   chrome.notifications.create(id, {
-    type: 'basic',
-    iconUrl: 'icons/icon128.png',
-    title: cleanText(msg.title, 'MuseBell-Duo', 120),
-    message: cleanText(msg.message, '', 240),
+    type: "basic",
+    iconUrl: "icons/icon128.png",
+    title: cleanText(msg.title, "MuseBell-Duo", 120),
+    message: cleanText(msg.message, "", 240),
     priority: 2,
-    requireInteraction: msg.kind === 'approval',
+    requireInteraction: msg.kind === "approval",
   });
 });
 
@@ -37,25 +44,33 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 // blink, and the PWA window has no toolbar anyway.)
 const ICON_PATHS = {
   idle: {
-    16: 'icons/icon16.png',
-    32: 'icons/icon32.png',
-    48: 'icons/icon48.png',
-    128: 'icons/icon128.png',
+    16: "icons/icon16.png",
+    32: "icons/icon32.png",
+    48: "icons/icon48.png",
+    128: "icons/icon128.png",
   },
   alert: {
-    16: 'icons/icon-alert16.png',
-    32: 'icons/icon-alert32.png',
-    48: 'icons/icon-alert48.png',
-    128: 'icons/icon-alert128.png',
+    16: "icons/icon-alert16.png",
+    32: "icons/icon-alert32.png",
+    48: "icons/icon-alert48.png",
+    128: "icons/icon-alert128.png",
   },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (!msg || typeof msg !== 'object' || msg.type !== 'musebell-attention') return;
-  if (!sender.tab || typeof sender.tab.id !== 'number') return;
-  if (typeof sender.url !== 'string' || !sender.url.startsWith('https://muse.ai/')) return;
+  if (!msg || typeof msg !== "object" || msg.type !== "musebell-attention")
+    return;
+  if (!sender.tab || typeof sender.tab.id !== "number") return;
+  if (
+    typeof sender.url !== "string" ||
+    !sender.url.startsWith("https://muse.ai/")
+  )
+    return;
   chrome.action
-    .setIcon({ tabId: sender.tab.id, path: msg.active ? ICON_PATHS.alert : ICON_PATHS.idle })
+    .setIcon({
+      tabId: sender.tab.id,
+      path: msg.active ? ICON_PATHS.alert : ICON_PATHS.idle,
+    })
     .catch(() => {});
 });
 
@@ -64,10 +79,10 @@ chrome.notifications.onClicked.addListener((id) => {
   chrome.notifications.clear(id);
   notificationTabs.delete(id);
   if (!target) return;
-  if (typeof target.windowId === 'number') {
+  if (typeof target.windowId === "number") {
     chrome.windows.update(target.windowId, { focused: true }).catch(() => {});
   }
-  if (typeof target.tabId === 'number') {
+  if (typeof target.tabId === "number") {
     chrome.tabs.update(target.tabId, { active: true }).catch(() => {});
   }
 });

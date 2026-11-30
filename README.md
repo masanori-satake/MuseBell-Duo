@@ -5,7 +5,15 @@
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
 
-**English** | [日本語](#japanese)
+<p align="center">
+  <strong>Language / 言語:</strong> <a href="#english">English</a> | <a href="#japanese">日本語</a>
+</p>
+
+---
+
+<a id="english"></a>
+
+## English
 
 A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — a sound and/or an OS notification — when it is your turn: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
 
@@ -33,11 +41,11 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 Open the floating bell button at the bottom-right of the Muse page. Three things, nothing more:
 
-| Setting | What it does |
-| :--- | :--- |
-| Events | Which moments ring: approval/input, long-reply completion, background chat results |
-| Threshold | How long Muse must be busy before a completion rings (minutes) |
-| Delivery | Sound only, message (OS notification) only, or both |
+| Setting   | What it does                                                                       |
+| :-------- | :--------------------------------------------------------------------------------- |
+| Events    | Which moments ring: approval/input, long-reply completion, background chat results |
+| Threshold | How long Muse must be busy before a completion rings (minutes)                     |
+| Delivery  | Sound only, message (OS notification) only, or both                                |
 
 A test button lets you hear and see a sample notification.
 
@@ -104,11 +112,11 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 
 Muse のページ右下のベルボタンから開きます。設定は3つだけです。
 
-| 設定 | 内容 |
-| :--- | :--- |
+| 設定         | 内容                                                                 |
+| :----------- | :------------------------------------------------------------------- |
 | 通知イベント | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果） |
-| 閾値 | 完了を鳴らすまでの処理中の長さ（分） |
-| 通知方法 | 音のみ／メッセージのみ／両方 |
+| 閾値         | 完了を鳴らすまでの処理中の長さ（分）                                 |
+| 通知方法     | 音のみ／メッセージのみ／両方                                         |
 
 テストボタンで、音と通知の見本を確認できます。
 
