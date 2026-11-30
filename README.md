@@ -7,13 +7,13 @@
 
 **English** | [日本語](#japanese)
 
-A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — a sound and/or an OS notification — at the moments the ball moves to your side: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
+A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — a sound and/or an OS notification — when it is your turn: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
 
 <a id="overview"></a>
 
 ## Overview
 
-Muse often works for minutes at a time. While it works, you have to keep one eye on its window: an approval card may be waiting (and can time out), a long reply may have finished, or a side chat may have received a result — signalled only by a small blue dot you notice only when you happen to look. MuseBell-Duo turns those moments into a bell you can hear and a notification you can click, so you can look away, concentrate on something else, and come back exactly when you are needed.
+Muse sometimes takes a long time to finish a task. While it works, you have to keep one eye on its window: an approval card may be waiting (and can time out), a long reply may have finished, or a side chat may have received a result — signalled only by a small blue dot you notice only when you happen to look. MuseBell-Duo turns those moments into a bell you can hear and a notification you can click, so you can look away and come back exactly when you are needed, even while you concentrate on other work.
 
 The Muse app usually runs as an installed PWA window, which has no browser toolbar — so this extension has no popup. Its only visible surface is a small floating button on the Muse page itself, opening the settings panel. Watching and notifying happen invisibly in the background.
 
@@ -22,7 +22,7 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 ## Features
 
 - **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately.
-- **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the reply lands are you called. The longer the wait, the more the bell matters.
+- **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the reply lands are you called.
 - **Background chat alerts** — when unread activity appears in the chat list (a side chat received a result), you are called even if the main chat is in front of you.
 - **Sound and/or OS notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
 - **100% local, zero tracking** — the extension only observes the Muse page in your own browser. Nothing is collected or sent anywhere.
@@ -37,7 +37,7 @@ Open the floating bell button at the bottom-right of the Muse page. Three things
 | :--- | :--- |
 | Events | Which moments ring: approval/input, long-reply completion, background chat results |
 | Threshold | How long Muse must be busy before a completion rings (minutes) |
-| Delivery | Sound only, OS notification only, or both |
+| Delivery | Sound only, message (OS notification) only, or both |
 
 A test button lets you hear and see a sample notification.
 
@@ -78,13 +78,13 @@ MIT. See [LICENSE](LICENSE).
 
 ## 日本語 (Japanese)
 
-Muse のための呼び鈴です。MuseBell-Duo は、あなたの Muse（muse.ai）のウィンドウを見張り、ボールがあなたの側に移った瞬間に、音と／または OS 通知で呼びます。承認や入力の表示が出た時、長い応答がようやく終わった時、裏のチャットに結果が届いた時です。承認を代わりに押すことはしません。「気づける」ようにするだけです。
+Muse のための呼び鈴です。MuseBell-Duo は、あなたの Muse（muse.ai）のウィンドウを見張り、あなたのターンになった時に、音と／または OS 通知で呼びます。承認や入力の表示が出た時、長い応答がようやく終わった時、別のチャットに結果が届いた時です。承認を代わりに押すことはしません。「気づける」ようにするだけです。
 
 <a id="ja-overview"></a>
 
 ### 概要
 
-Muse は一度に数分単位で作業します。その間、あなたは Muse のウィンドウから目が離せません。承認カードが待っているかもしれず（しかもタイムアウトします）、長い応答が終わっているかもしれず、サイドチャットに結果が届いていても青い点だけでは見に行った時にしか気づけません。MuseBell-Duo はそれらの瞬間を「聞こえるベル」と「クリックできる通知」に変えます。目を離して、正面の作業に集中して、必要になった瞬間にだけ戻ってこられます。
+Muse は作業に長い時間がかかる時があります。その間、あなたは Muse のウィンドウから目が離せません。承認カードが待っているかもしれず（しかもタイムアウトします）、長い応答が終わっているかもしれず、サイドチャットに結果が届いていても青い点だけでは見に行った時にしか気づけません。MuseBell-Duo はそれらの瞬間を「聞こえるベル」と「クリックできる通知」に変えます。目を離して、別の作業に集中していても、必要になった瞬間にだけ戻ってこられます。
 
 Muse アプリは通常、インストール型の PWA ウィンドウとして動きます。ツールバーが無いため、この拡張にポップアップはありません。見えるのは Muse のページ右下に浮かぶ小さなベルボタンと、そこから開く設定パネルだけです。見張りと通知は裏で動きます。
 
@@ -93,7 +93,7 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 ### 特長
 
 - **承認・入力のアラート** — 判断が要るダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。
-- **閾値つきの完了アラート** — 短い応答では鳴りません。Muse の処理中があなたの閾値（例：3分）以上続いて応答が出た時だけ呼びます。待つ時間が長いほど、ベルの意味が出ます。
+- **閾値つきの完了アラート** — 短い応答では鳴りません。Muse の処理中があなたの閾値（例：3分）以上続いて応答が出た時だけ呼びます。
 - **別のチャットのアラート** — チャット一覧に未読の動き（別のチャットの結果など）が出たら、正面がメインチャットでも呼びます。
 - **音と／または OS 通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
 - **100% ローカル、トラッキングなし** — 拡張はあなたのブラウザ内の Muse ページだけを観察します。何も収集せず、どこにも送信しません。
@@ -108,7 +108,7 @@ Muse のページ右下のベルボタンから開きます。設定は3つだ�
 | :--- | :--- |
 | 通知イベント | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果） |
 | 閾値 | 完了を鳴らすまでの処理中の長さ（分） |
-| 届け方 | 音のみ／OS 通知のみ／両方 |
+| 通知方法 | 音のみ／メッセージのみ／両方 |
 
 テストボタンで、音と通知の見本を確認できます。
 
