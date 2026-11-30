@@ -218,6 +218,7 @@
     "reject",
     "cancel",
     "no",
+    "not now",
     "don't allow",
     "拒否",
     "却下",
@@ -251,16 +252,29 @@
     return (btn.textContent || "").trim().toLowerCase();
   }
 
+  // A label matches a word when it equals the word or starts with it —
+  // with one refinement for Latin words: the character after the match
+  // must not be a letter, so "no" does not claim "Notifications" and
+  // "allow" does not claim "Allowance". Japanese has no word boundaries
+  // to check, so its words keep plain prefix matching (「許可する」).
+  function labelMatches(label, word) {
+    if (label === word) return true;
+    if (!label.startsWith(word)) return false;
+    if (/^[\x00-\x7F]+$/.test(word)) {
+      const next = label.charAt(word.length);
+      return next === "" || !/[a-z]/.test(next);
+    }
+    return true;
+  }
+
   // Deny is tested before approve: the real Muse approval card pairs
   // 「許可する」 with 「許可しない」, and the deny label also starts with
   // the approve word 「許可」 — an approve-first check misreads it.
   function classifyButton(btn) {
     const label = buttonLabel(btn);
     if (!label) return null;
-    if (DENY_WORDS.some((w) => label === w || label.startsWith(w)))
-      return "deny";
-    if (APPROVE_WORDS.some((w) => label === w || label.startsWith(w)))
-      return "approve";
+    if (DENY_WORDS.some((w) => labelMatches(label, w))) return "deny";
+    if (APPROVE_WORDS.some((w) => labelMatches(label, w))) return "approve";
     return null;
   }
 
@@ -298,6 +312,30 @@
     return found;
   }
 
+  // A prompt asks for a decision, not typing. If the candidate — or a
+  // same-sized ancestor around it, such as the <form> wrapping an
+  // inline edit — holds a text field, it is an edit form the user
+  // opened themselves (rename, edit-in-place), not a prompt. The real
+  // approval card holds no field. The field can sit beside the button
+  // row rather than inside it, and contenteditable comes in more
+  // forms than just "true" (both points raised in review, PR #9).
+  const FIELD_SELECTOR =
+    'input, textarea, select, [contenteditable=""], ' +
+    '[contenteditable="true"], [contenteditable="plaintext-only"]';
+  function isEditForm(candidate) {
+    let el = candidate;
+    for (let depth = 0; depth < 4 && el; depth++) {
+      if (
+        el.querySelectorAll("button").length > 6 ||
+        (el.textContent || "").length > 1500
+      )
+        break;
+      if (el.querySelector(FIELD_SELECTOR) !== null) return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
   // Muse's approval prompt is not a modal: it is an inline card in the
   // chat stream (verified on the real machine, 2026-11-30). Find those
   // too: from each visible deny button, walk up to the smallest ancestor
@@ -320,6 +358,7 @@
           if (
             inner.length <= 6 &&
             (el.textContent || "").length <= 1500 &&
+            !isEditForm(el) &&
             !found.includes(el)
           )
             found.push(el);
@@ -472,7 +511,12 @@
     // Approval / input prompts: modal dialogs and inline cards.
     const dialogs = findApprovalDialogs();
     findInlinePrompts().forEach((el) => {
-      if (!dialogs.includes(el)) dialogs.push(el);
+      // One prompt can be found twice — as a dialog and as the button
+      // row inside it. Keep a single entry per prompt, or it rings twice.
+      const duplicate = dialogs.some(
+        (d) => d === el || d.contains(el) || el.contains(d),
+      );
+      if (!duplicate) dialogs.push(el);
     });
     setAttention(dialogs.length > 0);
     const currentKeys = new Set();

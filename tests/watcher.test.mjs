@@ -1,0 +1,370 @@
+// Behavioural tests for watcher.js, run against a minimal DOM stub.
+// No dependencies: node:test + node:vm only. The stub implements just
+// the DOM surface the watcher touches (a small selector subset,
+// textContent, parent chains, visibility via a fixed rect/style).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const watcherSource = readFileSync(
+  new URL("../projects/app/watcher.js", import.meta.url),
+  "utf8",
+);
+
+class ElementStub {}
+class HTMLTextAreaElementStub extends ElementStub {}
+
+function parseAttr(inner) {
+  const m = inner.match(/^([\w-]+)\s*(?:(\*?=)\s*"([^"]*)"\s*(i)?)?$/);
+  if (!m) throw new Error("unsupported attribute selector: " + inner);
+  return { name: m[1], op: m[2] || null, value: m[3] ?? null, ci: !!m[4] };
+}
+
+function parseCompound(part) {
+  let rest = part.trim();
+  const compound = { tag: null, classes: [], attrs: [] };
+  const tagMatch = rest.match(/^[a-zA-Z][\w-]*/);
+  if (tagMatch) {
+    compound.tag = tagMatch[0].toUpperCase();
+    rest = rest.slice(tagMatch[0].length);
+  }
+  while (rest.length > 0) {
+    if (rest.startsWith(".")) {
+      const m = rest.match(/^\.([\w-]+)/);
+      compound.classes.push(m[1]);
+      rest = rest.slice(m[0].length);
+    } else if (rest.startsWith("[")) {
+      const end = rest.indexOf("]");
+      compound.attrs.push(parseAttr(rest.slice(1, end)));
+      rest = rest.slice(end + 1);
+    } else {
+      throw new Error("unsupported selector part: " + part);
+    }
+  }
+  return compound;
+}
+
+function splitSelectorList(selector) {
+  const parts = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of selector) {
+    if (ch === "[") depth++;
+    if (ch === "]") depth--;
+    if (ch === "," && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current);
+  return parts.map(parseCompound);
+}
+
+class El extends ElementStub {
+  constructor(tag, attrs = {}, text = "") {
+    super();
+    this.tagName = tag.toUpperCase();
+    this.attributes = new Map(Object.entries(attrs));
+    this.children = [];
+    this.parentElement = null;
+    this.ownText = text;
+    this.classSet = new Set((attrs.class || "").split(/\s+/).filter(Boolean));
+  }
+  get classList() {
+    return { contains: (c) => this.classSet.has(c) };
+  }
+  getAttribute(name) {
+    return this.attributes.has(name) ? this.attributes.get(name) : null;
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+  }
+  appendChild(child) {
+    child.parentElement = this;
+    this.children.push(child);
+    return child;
+  }
+  remove() {
+    if (this.parentElement) {
+      const i = this.parentElement.children.indexOf(this);
+      if (i >= 0) this.parentElement.children.splice(i, 1);
+      this.parentElement = null;
+    }
+  }
+  contains(other) {
+    let n = other;
+    while (n) {
+      if (n === this) return true;
+      n = n.parentElement;
+    }
+    return false;
+  }
+  get textContent() {
+    return this.ownText + this.children.map((c) => c.textContent).join("");
+  }
+  getBoundingClientRect() {
+    return { width: 12, height: 12 };
+  }
+  matchesCompound(c) {
+    if (c.tag && this.tagName !== c.tag) return false;
+    for (const cl of c.classes) if (!this.classSet.has(cl)) return false;
+    for (const a of c.attrs) {
+      const v = this.getAttribute(a.name);
+      if (v === null) return false;
+      if (a.op === "=") {
+        const ok = a.ci
+          ? v.toLowerCase() === a.value.toLowerCase()
+          : v === a.value;
+        if (!ok) return false;
+      } else if (a.op === "*=") {
+        const ok = a.ci
+          ? v.toLowerCase().includes(a.value.toLowerCase())
+          : v.includes(a.value);
+        if (!ok) return false;
+      }
+    }
+    return true;
+  }
+  querySelectorAll(selector) {
+    const compounds = splitSelectorList(selector);
+    const out = [];
+    const walk = (el) => {
+      for (const child of el.children) {
+        if (compounds.some((c) => child.matchesCompound(c))) out.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
+  }
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+}
+
+function loadWatcher({ settings } = {}) {
+  const root = new El("html");
+  const body = root.appendChild(new El("body"));
+  const messages = [];
+  const events = [];
+  let intervalCallback = null;
+
+  const documentStub = {
+    documentElement: root,
+    querySelectorAll: (s) => root.querySelectorAll(s),
+    addEventListener: () => {},
+  };
+  const windowStub = {
+    addEventListener: () => {},
+    dispatchEvent: (e) => {
+      events.push(e);
+      return true;
+    },
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    setInterval: (fn) => {
+      intervalCallback = fn;
+      return 1;
+    },
+  };
+  const chromeStub = {
+    storage: {
+      local: {
+        get: (key, cb) => cb(settings ? { [key]: settings } : {}),
+      },
+      onChanged: { addListener: () => {} },
+    },
+    runtime: {
+      sendMessage: (msg) => {
+        messages.push(msg);
+        return Promise.resolve();
+      },
+    },
+  };
+  class CustomEventStub {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init && init.detail;
+    }
+  }
+  class MutationObserverStub {
+    observe() {}
+    disconnect() {}
+  }
+
+  const context = vm.createContext({
+    window: windowStub,
+    document: documentStub,
+    navigator: { language: "ja-JP" },
+    chrome: chromeStub,
+    Element: ElementStub,
+    HTMLTextAreaElement: HTMLTextAreaElementStub,
+    CustomEvent: CustomEventStub,
+    MutationObserver: MutationObserverStub,
+    getComputedStyle: () => ({ display: "block", visibility: "visible" }),
+    structuredClone: (v) => JSON.parse(JSON.stringify(v)),
+    console,
+  });
+  vm.runInContext(watcherSource, context);
+  return {
+    root,
+    body,
+    messages,
+    events,
+    tick: () => intervalCallback && intervalCallback(),
+    notifyMessages: () => messages.filter((m) => m.type === "musebell-notify"),
+  };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+function el(tag, attrs, text, children = []) {
+  const node = new El(tag, attrs, text);
+  for (const c of children) node.appendChild(c);
+  return node;
+}
+function button(label) {
+  return el("button", {}, label);
+}
+function approvalCard() {
+  return el("div", {}, "", [
+    el(
+      "div",
+      {},
+      "モフモフにGitHubアカウントでこのアクションを実行を許可しますか？",
+    ),
+    el("div", {}, "内容の説明テキスト"),
+    el("div", {}, "", [button("許可する"), button("許可しない")]),
+  ]);
+}
+
+test("inline approval card (許可する/許可しない) notifies once", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(approvalCard());
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  assert.equal(w.notifyMessages()[0].kind, "approval");
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+});
+
+test("a new card rings again after the previous one disappears", async () => {
+  const w = loadWatcher();
+  const card = approvalCard();
+  w.body.appendChild(card);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  card.remove();
+  w.tick();
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 2);
+});
+
+test("'Notifications' is not a deny button (Latin word boundary)", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(
+    el("div", {}, "", [button("Notifications"), button("Allow")]),
+  );
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
+test("an inline edit form (input + Confirm/Cancel) does not ring", async () => {
+  const w = loadWatcher();
+  const form = el("div", {}, "", [
+    el("input", { type: "text" }),
+    button("Confirm"),
+    button("Cancel"),
+  ]);
+  w.body.appendChild(form);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
+test("a modal alertdialog rings once, not twice", async () => {
+  const w = loadWatcher();
+  const dlg = el("div", { role: "alertdialog" }, "", [
+    el("div", {}, "実行しますか？"),
+    el("div", {}, "", [button("許可する"), button("許可しない")]),
+  ]);
+  w.body.appendChild(dlg);
+  await flush();
+  await flush();
+  assert.equal(
+    w.notifyMessages().filter((m) => m.kind === "approval").length,
+    1,
+  );
+});
+
+test("an English 'Not now' / 'Allow' pair rings", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(el("div", {}, "", [button("Allow"), button("Not now")]));
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  assert.equal(w.notifyMessages()[0].kind, "approval");
+});
+
+test("completion rings after a busy period past the threshold", async () => {
+  const w = loadWatcher({ settings: { thresholdMinutes: 0.001 } });
+  const spinner = el("div", { class: "animate-spin" });
+  w.body.appendChild(spinner);
+  await flush();
+  await flush();
+  await new Promise((r) => setTimeout(r, 120));
+  w.tick();
+  assert.ok(
+    w.events.some((e) => e.type === "musebell:armed" && e.detail.active),
+  );
+  spinner.remove();
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["completion"],
+  );
+});
+
+test("an unread-count increase rings the background-chat bell", async () => {
+  const w = loadWatcher();
+  const badge = el("span", { "aria-label": "3 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  badge.setAttribute("aria-label", "5 unread chats");
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("an edit form with the input beside the button row does not ring", async () => {
+  const w = loadWatcher();
+  const form = el("form", {}, "", [
+    el("div", {}, "", [el("input", { type: "text" })]),
+    el("div", {}, "", [button("Confirm"), button("Cancel")]),
+  ]);
+  w.body.appendChild(form);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
+test("a plaintext-only contenteditable counts as a field", async () => {
+  const w = loadWatcher();
+  const form = el("div", {}, "", [
+    el("div", { contenteditable: "plaintext-only" }, "draft"),
+    el("div", {}, "", [button("Allow"), button("Deny")]),
+  ]);
+  w.body.appendChild(form);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});
