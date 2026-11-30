@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.3.1] - 2026-11-30
+
+### English
+
+- ASO from the start: the store title is now locale-specific ("MuseBell-Duo: Call Bell for Muse" in English, 「MuseBell-Duo — Museのための呼び鈴」 in Japanese), and the English summary was rewritten within the store's 132-character limit. Category: Productivity.
+
+### 日本語
+
+- 最初から ASO: ストアのタイトルをロケール別にした（日本語は「MuseBell-Duo — Museのための呼び鈴」、英語は "MuseBell-Duo: Call Bell for Muse"）。英語の概要はストアの132字上限に収まる文に書き直した。カテゴリは Productivity。
+
 ## [0.3.0] - 2026-11-30
 
 ### English
