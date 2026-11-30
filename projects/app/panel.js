@@ -65,7 +65,15 @@
     .fab svg { width: 24px; height: 24px; }
     .fab .dot {
       position: absolute; top: 2px; right: 2px; width: 10px; height: 10px;
-      border-radius: 50%; background: #E86A4A; border: 2px solid #fff;
+      border-radius: 50%; background: transparent; border: 2px solid #fff;
+      box-sizing: border-box;
+    }
+    .fab.attention .dot {
+      background: #E86A4A; animation: mb-pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes mb-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
     }
     .fabWrap { position: relative; margin-left: auto; width: 46px; }
     .panel {
@@ -234,6 +242,12 @@
     panel.classList.toggle('open');
     if (panel.classList.contains('open')) render(bell.getSettings());
   });
+
+  function applyAttention(active) {
+    fab.classList.toggle('attention', !!active);
+  }
+  window.addEventListener('musebell:attention', (e) => applyAttention(e.detail.active));
+  applyAttention(bell.isAttention());
 
   bell.ready.then(() => render(bell.getSettings()));
   chrome.storage.onChanged.addListener((changes, area) => {

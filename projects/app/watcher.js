@@ -128,8 +128,23 @@
     }
   }
 
+  // Attention state: the ball is on the user's side (an approval/input
+  // dialog is showing). The Duo badge dot carries this state: hollow ring
+  // while idle, filled and slowly pulsing while attention is needed, so a
+  // permanently lit dot never cries wolf.
+  let attention = false;
+  function setAttention(active) {
+    if (attention === active) return;
+    attention = active;
+    window.dispatchEvent(new CustomEvent('musebell:attention', { detail: { active } }));
+    chrome.runtime
+      .sendMessage({ type: 'musebell-attention', active })
+      .catch(() => {});
+  }
+
   // Shared handle for panel.js
   window.MuseBell = {
+    isAttention: () => attention,
     ready: settingsReady,
     getSettings: () => settings,
     storageKey: STORAGE_KEY,
@@ -247,6 +262,7 @@
 
     // Approval / input dialogs.
     const dialogs = findApprovalDialogs();
+    setAttention(dialogs.length > 0);
     const currentKeys = new Set();
     dialogs.forEach((el) => {
       const key = fingerprint(el);

@@ -6,7 +6,5 @@
     <line x1="256" y1="342" x2="256" y2="360"/>
     <circle cx="256" cy="384" r="22"/>
   </g>
-  <circle cx="408" cy="408" r="54" fill="#E86A4A"/>
-  <circle cx="408" cy="408" r="10" fill="#FFFFFF"/>
-  <path d="M 426 390 A 25 25 0 0 1 426 426" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="408" cy="408" r="48" fill="none" stroke="#FFFFFF" stroke-width="11"/>
 </svg>

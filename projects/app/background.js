@@ -31,6 +31,34 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   });
 });
 
+// The toolbar icon mirrors the attention state per tab: the Duo badge is a
+// hollow ring while idle and filled coral while the user is needed. (The
+// slow pulse lives on the in-page floating button; a static icon cannot
+// blink, and the PWA window has no toolbar anyway.)
+const ICON_PATHS = {
+  idle: {
+    16: 'icons/icon16.png',
+    32: 'icons/icon32.png',
+    48: 'icons/icon48.png',
+    128: 'icons/icon128.png',
+  },
+  alert: {
+    16: 'icons/icon-alert16.png',
+    32: 'icons/icon-alert32.png',
+    48: 'icons/icon-alert48.png',
+    128: 'icons/icon-alert128.png',
+  },
+};
+
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (!msg || typeof msg !== 'object' || msg.type !== 'musebell-attention') return;
+  if (!sender.tab || typeof sender.tab.id !== 'number') return;
+  if (typeof sender.url !== 'string' || !sender.url.startsWith('https://muse.ai/')) return;
+  chrome.action
+    .setIcon({ tabId: sender.tab.id, path: msg.active ? ICON_PATHS.alert : ICON_PATHS.idle })
+    .catch(() => {});
+});
+
 chrome.notifications.onClicked.addListener((id) => {
   const target = notificationTabs.get(id);
   chrome.notifications.clear(id);
