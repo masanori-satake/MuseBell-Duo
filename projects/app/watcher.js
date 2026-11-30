@@ -218,6 +218,7 @@
     "reject",
     "cancel",
     "no",
+    "not now",
     "don't allow",
     "拒否",
     "却下",
@@ -251,16 +252,29 @@
     return (btn.textContent || "").trim().toLowerCase();
   }
 
+  // A label matches a word when it equals the word or starts with it —
+  // with one refinement for Latin words: the character after the match
+  // must not be a letter, so "no" does not claim "Notifications" and
+  // "allow" does not claim "Allowance". Japanese has no word boundaries
+  // to check, so its words keep plain prefix matching (「許可する」).
+  function labelMatches(label, word) {
+    if (label === word) return true;
+    if (!label.startsWith(word)) return false;
+    if (/^[\x00-\x7F]+$/.test(word)) {
+      const next = label.charAt(word.length);
+      return next === "" || !/[a-z]/.test(next);
+    }
+    return true;
+  }
+
   // Deny is tested before approve: the real Muse approval card pairs
   // 「許可する」 with 「許可しない」, and the deny label also starts with
   // the approve word 「許可」 — an approve-first check misreads it.
   function classifyButton(btn) {
     const label = buttonLabel(btn);
     if (!label) return null;
-    if (DENY_WORDS.some((w) => label === w || label.startsWith(w)))
-      return "deny";
-    if (APPROVE_WORDS.some((w) => label === w || label.startsWith(w)))
-      return "approve";
+    if (DENY_WORDS.some((w) => labelMatches(label, w))) return "deny";
+    if (APPROVE_WORDS.some((w) => labelMatches(label, w))) return "approve";
     return null;
   }
 
@@ -317,7 +331,16 @@
           if (classifyButton(b) === "approve") hasApprove = true;
         });
         if (hasApprove) {
+          // A container holding a text field is an inline edit form
+          // (rename, edit-in-place), not a prompt: the user opened it
+          // themselves and is already looking at it. The real approval
+          // card holds no field — it asks for a decision, not typing.
+          const hasField =
+            el.querySelector(
+              'input, textarea, select, [contenteditable="true"]',
+            ) !== null;
           if (
+            !hasField &&
             inner.length <= 6 &&
             (el.textContent || "").length <= 1500 &&
             !found.includes(el)
@@ -472,7 +495,12 @@
     // Approval / input prompts: modal dialogs and inline cards.
     const dialogs = findApprovalDialogs();
     findInlinePrompts().forEach((el) => {
-      if (!dialogs.includes(el)) dialogs.push(el);
+      // One prompt can be found twice — as a dialog and as the button
+      // row inside it. Keep a single entry per prompt, or it rings twice.
+      const duplicate = dialogs.some(
+        (d) => d === el || d.contains(el) || el.contains(d),
+      );
+      if (!duplicate) dialogs.push(el);
     });
     setAttention(dialogs.length > 0);
     const currentKeys = new Set();

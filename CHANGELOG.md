@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.3.5] - 2026-11-30
+
+### English
+
+- Detection quality pass, with the watcher's first automated tests (a dependency-free behavioural suite over a minimal DOM stub). Fixed three false-positive / double-ring paths found by re-audit: Latin button words now match on word boundaries, so "no" no longer claims "Notifications"; an inline container holding a text field is an edit form, not a prompt, and no longer rings; and a prompt found both as a dialog and as its own button row now rings once, not twice.
+
+### 日本語
+
+- 検知の品質向上。監視スクリプトに初めて自動テストを入れた（依存なし、最小の DOM スタブ上での振る舞いテスト）。再監査で見つけた誤検知・二重通知の経路を3点修正した。英字のボタンの語は単語境界で照合し、「no」が「Notifications」を否定と誤読しないようにした。入力欄を含むインライン要素はプロンプトではなく編集フォームとして扱い、鳴らさないようにした。ダイアログとそのボタン行の両方として見つかったプロンプトは、1回だけ鳴るようにした。
+
 ## [0.3.4] - 2026-11-30
 
 ### English
