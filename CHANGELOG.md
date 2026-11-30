@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.3.0] - 2026-11-30
+
+### English
+
+- The Enter guard's send key is now selectable: Enter (default), Ctrl+Enter, or Alt+Enter. With a combination chosen, plain Enter inserts a newline in the composer. Settings saved by 0.2.x migrate automatically (on → Ctrl+Enter).
+
+### 日本語
+
+- Enterガードの送信キーを選択式にした。Enter（通常）／Ctrl+Enter／Alt+Enter から選べる。組み合わせを選ぶと、入力欄の Enter は改行になる。0.2.x で保存した設定は自動で移行する（オン → Ctrl+Enter）。
+
 ## [0.2.2] - 2026-11-30
 
 ### English

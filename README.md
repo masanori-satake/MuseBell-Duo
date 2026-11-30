@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-0.2.2-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.3.0-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -34,7 +34,7 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 - **Background chat alerts** — when something changes in another chat, you are called even if the main chat is in front of you.
 - **Standing guard, visibly** — once a busy period passes your threshold, the dot on the bell button blinks amber: a completion ring is now promised, so you can leave the screen and still be called when it finishes.
 - **Sound or message notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
-- **Enter guard (optional)** — for IME users, whose Enter both confirms a conversion and sends: when on, Enter inserts a newline and Ctrl+Enter sends. No more accidental sends.
+- **Enter guard (optional)** — for IME users, whose Enter both confirms a conversion and sends: make Ctrl+Enter or Alt+Enter the send key, and plain Enter just inserts a newline. No more accidental sends.
 - **100% local, zero tracking** — the extension only observes the Muse page in your own browser. Nothing is collected or sent anywhere.
 
 <a id="settings"></a>
@@ -43,12 +43,12 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 Open the floating bell button at the bottom-right of the Muse page. Four settings, nothing more:
 
-| Setting     | What it does                                                                          |
-| :---------- | :------------------------------------------------------------------------------------ |
-| Events      | Which moments ring: approval/input, long-reply completion, background chat results    |
-| Threshold   | How long Muse must be busy before a completion rings (minutes)                        |
-| Delivery    | Sound only, message (OS notification) only, or both                                   |
-| Enter guard | When on, Enter inserts a newline instead of sending; Ctrl+Enter sends (for IME users) |
+| Setting   | What it does                                                                                                  |
+| :-------- | :------------------------------------------------------------------------------------------------------------ |
+| Events    | Which moments ring: approval/input, long-reply completion, background chat results                            |
+| Threshold | How long Muse must be busy before a completion rings (minutes)                                                |
+| Delivery  | Sound only, message (OS notification) only, or both                                                           |
+| Send key  | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users) |
 
 A test button lets you hear and see a sample notification.
 
@@ -108,7 +108,7 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 - **見張り中が目に見える** — 処理中が閾値を超えたら、ベルボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
 - **別のチャットのアラート** — 他のチャットに変化があれば、正面がメインチャットでも呼びます。
 - **音とまたはメッセージの通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
-- **Enterガード（任意）** — 日本語入力では漢字の確定も送信も Enter なので、誤って送信することがよくあります。オンにすると Enter は改行になり、送信は Ctrl+Enter になります。
+- **Enterガード（任意）** — 日本語入力では漢字の確定も送信も Enter なので、誤って送信することがよくあります。送信キーを Ctrl+Enter か Alt+Enter に変えると、Enter は改行だけになります。
 - **100% ローカル、トラッキングなし** — 拡張はあなたのブラウザ内の Muse ページだけを観察します。何も収集せず、どこにも送信しません。
 
 <a id="ja-settings"></a>
@@ -117,12 +117,12 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 
 Muse のページ右下のベルボタンから開きます。設定は4つだけです。
 
-| 設定         | 内容                                                                 |
-| :----------- | :------------------------------------------------------------------- |
-| 通知イベント | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果） |
-| 閾値         | 完了を鳴らすまでの処理中の長さ（分）                                 |
-| 通知方法     | 音のみ／メッセージのみ／両方                                         |
-| Enterガード  | オンにすると Enter は改行になり、Ctrl+Enter で送信（日本語入力向け） |
+| 設定         | 内容                                                                                              |
+| :----------- | :------------------------------------------------------------------------------------------------ |
+| 通知イベント | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果）                              |
+| 閾値         | 完了を鳴らすまでの処理中の長さ（分）                                                              |
+| 通知方法     | 音のみ／メッセージのみ／両方                                                                      |
+| 送信キー     | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け） |
 
 テストボタンで、音と通知の見本を確認できます。
 

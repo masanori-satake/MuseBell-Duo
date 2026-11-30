@@ -22,7 +22,10 @@
       threshold: "完了通知の閾値（ぐるぐるが続いた時間）",
       minutes: "分以上",
       delivery: "通知方法",
-      enterGuard: "Enterで送信しない（Ctrl+Enterで送信）",
+      sendKey: "送信キー",
+      skOff: "Enter（通常）",
+      skCtrl: "Ctrl+Enter",
+      skAlt: "Alt+Enter",
       both: "音とメッセージ",
       sound: "音のみ",
       toast: "メッセージのみ",
@@ -38,7 +41,10 @@
       threshold: "Completion threshold (busy time)",
       minutes: "min or more",
       delivery: "Delivery",
-      enterGuard: "Do not send with Enter (send with Ctrl+Enter)",
+      sendKey: "Send key",
+      skOff: "Enter (default)",
+      skCtrl: "Ctrl+Enter",
+      skAlt: "Alt+Enter",
       both: "Sound and notification",
       sound: "Sound only",
       toast: "Notification only",
@@ -186,8 +192,22 @@
   });
   body.appendChild(dlSelect);
 
-  const evEnterGuard = checkboxRow("enterguard", L.enterGuard);
-  body.appendChild(evEnterGuard.row);
+  const skSub = document.createElement("div");
+  skSub.className = "sub";
+  skSub.textContent = L.sendKey;
+  body.appendChild(skSub);
+  const skSelect = document.createElement("select");
+  [
+    ["off", L.skOff],
+    ["ctrl", L.skCtrl],
+    ["alt", L.skAlt],
+  ].forEach(([value, text]) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = text;
+    skSelect.appendChild(opt);
+  });
+  body.appendChild(skSelect);
 
   const testBtn = document.createElement("button");
   testBtn.className = "test";
@@ -227,7 +247,9 @@
     evSidechat.input.checked = !!s.events.sidechat;
     thInput.value = String(s.thresholdMinutes);
     dlSelect.value = s.delivery;
-    evEnterGuard.input.checked = !!s.enterGuard;
+    skSelect.value = ["off", "ctrl", "alt"].includes(s.enterGuard)
+      ? s.enterGuard
+      : "off";
   }
 
   function currentFromUi() {
@@ -244,7 +266,7 @@
           ? minutes
           : base.thresholdMinutes,
       delivery: dlSelect.value,
-      enterGuard: evEnterGuard.input.checked,
+      enterGuard: skSelect.value,
     };
   }
 
@@ -259,7 +281,7 @@
     evSidechat.input,
     thInput,
     dlSelect,
-    evEnterGuard.input,
+    skSelect,
   ].forEach((el) => {
     el.addEventListener("change", save);
   });
