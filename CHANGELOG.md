@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.3.3] - 2026-11-30
+
+### English
+
+- Pre-release full audit (details in docs/design.md). Fixed: orphaned content scripts after an extension reload/update could throw mid-sweep and stall detection — runtime messages now go through a guarded sender, and the panel's save is protected the same way. The Enter guard no longer applies inside dialogs. Unread counting no longer double-counts nested labels. Notification creation failures are now handled.
+
+### 日本語
+
+- リリース前総点検（詳細は docs/design.md）。修正: 拡張の再読み込み／更新後に残る旧スクリプトが監視の途中で例外を投げて検知が止まる経路を塞いだ（送信をガード経由に統一、パネルの保存も同様）。Enterガードはダイアログ内では効かないようにした。未読数の二重数えを解消。通知作成の失敗時処理を追加。
+
 ## [0.3.2] - 2026-11-30
 
 ### English

@@ -272,7 +272,11 @@
 
   function save() {
     const next = currentFromUi();
-    chrome.storage.local.set({ [bell.storageKey]: next });
+    try {
+      chrome.storage.local.set({ [bell.storageKey]: next });
+    } catch {
+      // Orphaned panel after an extension reload/update: stay quiet.
+    }
   }
 
   [

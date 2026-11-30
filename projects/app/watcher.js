@@ -131,13 +131,25 @@
     }, 180);
   }
 
+  // After the extension is reloaded or updated, content scripts still
+  // running in an open page are orphaned: chrome.* calls then throw
+  // synchronously ("Extension context invalidated") instead of returning
+  // a rejected promise, and a throw mid-sweep would abort the rest of
+  // that sweep. Route every runtime message through this guard so an
+  // orphaned watcher degrades quietly until the page is reloaded.
+  function safeSend(message) {
+    try {
+      chrome.runtime.sendMessage(message).catch(() => {});
+    } catch {
+      // Orphaned script: stay quiet.
+    }
+  }
+
   // ---- Notify ----
   function notify(kind, title, message) {
     if (settings.delivery === "sound" || settings.delivery === "both") ring();
     if (settings.delivery === "toast" || settings.delivery === "both") {
-      chrome.runtime
-        .sendMessage({ type: "musebell-notify", kind, title, message })
-        .catch(() => {});
+      safeSend({ type: "musebell-notify", kind, title, message });
     }
   }
 
@@ -152,9 +164,7 @@
     window.dispatchEvent(
       new CustomEvent("musebell:attention", { detail: { active } }),
     );
-    chrome.runtime
-      .sendMessage({ type: "musebell-attention", active })
-      .catch(() => {});
+    safeSend({ type: "musebell-attention", active });
   }
 
   // Armed state: a busy period has passed the threshold, so a ring is now
@@ -279,6 +289,10 @@
     );
     labelled.forEach((el) => {
       if (!isVisible(el)) return;
+      // Count leaf-most labels only: a badge inside a labelled ancestor
+      // would otherwise count the same unread twice.
+      if (el.querySelector('[aria-label*="unread" i], [aria-label*="未読"]'))
+        return;
       const m = (el.getAttribute("aria-label") || "").match(/(\d+)/);
       total += m ? parseInt(m[1], 10) : 1;
     });
@@ -320,6 +334,14 @@
       if (e.isComposing || e.keyCode === 229) return;
       const target = e.target;
       if (!isComposer(target)) return;
+      // A text field inside a dialog is not the composer: modals keep
+      // their normal Enter behaviour.
+      if (
+        target.closest(
+          '[role="dialog"], [role="alertdialog"], [aria-modal="true"]',
+        )
+      )
+        return;
       const sendCombo =
         settings.enterGuard === "ctrl" ? e.ctrlKey || e.metaKey : e.altKey;
       const otherCombo =
