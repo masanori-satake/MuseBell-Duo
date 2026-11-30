@@ -22,6 +22,7 @@
       threshold: "完了通知の閾値（ぐるぐるが続いた時間）",
       minutes: "分以上",
       delivery: "通知方法",
+      enterGuard: "Enterで送信しない（Ctrl+Enterで送信）",
       both: "音とメッセージ",
       sound: "音のみ",
       toast: "メッセージのみ",
@@ -37,6 +38,7 @@
       threshold: "Completion threshold (busy time)",
       minutes: "min or more",
       delivery: "Delivery",
+      enterGuard: "Do not send with Enter (send with Ctrl+Enter)",
       both: "Sound and notification",
       sound: "Sound only",
       toast: "Notification only",
@@ -69,6 +71,9 @@
       position: absolute; top: 2px; right: 2px; width: 10px; height: 10px;
       border-radius: 50%; background: transparent; border: 2px solid #fff;
       box-sizing: border-box;
+    }
+    .fab.armed .dot {
+      background: #E8B33D; animation: mb-pulse 2.4s ease-in-out infinite;
     }
     .fab.attention .dot {
       background: #E86A4A; animation: mb-pulse 1.6s ease-in-out infinite;
@@ -181,6 +186,9 @@
   });
   body.appendChild(dlSelect);
 
+  const evEnterGuard = checkboxRow("enterguard", L.enterGuard);
+  body.appendChild(evEnterGuard.row);
+
   const testBtn = document.createElement("button");
   testBtn.className = "test";
   testBtn.type = "button";
@@ -219,6 +227,7 @@
     evSidechat.input.checked = !!s.events.sidechat;
     thInput.value = String(s.thresholdMinutes);
     dlSelect.value = s.delivery;
+    evEnterGuard.input.checked = !!s.enterGuard;
   }
 
   function currentFromUi() {
@@ -235,6 +244,7 @@
           ? minutes
           : base.thresholdMinutes,
       delivery: dlSelect.value,
+      enterGuard: evEnterGuard.input.checked,
     };
   }
 
@@ -249,6 +259,7 @@
     evSidechat.input,
     thInput,
     dlSelect,
+    evEnterGuard.input,
   ].forEach((el) => {
     el.addEventListener("change", save);
   });
@@ -265,6 +276,12 @@
     applyAttention(e.detail.active),
   );
   applyAttention(bell.isAttention());
+
+  function applyArmed(active) {
+    fab.classList.toggle("armed", !!active);
+  }
+  window.addEventListener("musebell:armed", (e) => applyArmed(e.detail.active));
+  applyArmed(bell.isArmed());
 
   bell.ready.then(() => render(bell.getSettings()));
   chrome.storage.onChanged.addListener((changes, area) => {

@@ -15,6 +15,7 @@
     events: { approval: true, completion: true, sidechat: true },
     thresholdMinutes: 3,
     delivery: "both", // 'sound' | 'toast' | 'both'
+    enterGuard: false,
   };
 
   const STRINGS = {
@@ -58,6 +59,7 @@
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
         : DEFAULT_SETTINGS.delivery,
+      enterGuard: raw.enterGuard === true,
     };
   }
 
@@ -153,9 +155,23 @@
       .catch(() => {});
   }
 
+  // Armed state: a busy period has passed the threshold, so a ring is now
+  // promised when it ends. The floating button's dot shows this as a
+  // slowly blinking amber fill inside its white ring: "I am standing
+  // guard — you can look away, I will call you when this finishes."
+  let armed = false;
+  function setArmed(active) {
+    if (armed === active) return;
+    armed = active;
+    window.dispatchEvent(
+      new CustomEvent("musebell:armed", { detail: { active } }),
+    );
+  }
+
   // Shared handle for panel.js
   window.MuseBell = {
     isAttention: () => attention,
+    isArmed: () => armed,
     ready: settingsReady,
     getSettings: () => settings,
     storageKey: STORAGE_KEY,
@@ -267,6 +283,76 @@
     return total;
   }
 
+  // ---- Enter guard (opt-in) ----
+  // For Japanese IME users, Enter both confirms a kanji conversion and
+  // sends the message, so a conversion Enter can send a half-written
+  // message by accident. When enabled, plain Enter in the chat composer
+  // inserts a newline instead of sending, and Ctrl+Enter sends. The IME
+  // composition itself is never intercepted: a composing Enter always
+  // passes through untouched, so conversion keeps working as usual.
+  let sendingSyntheticEnter = false;
+  function isComposer(el) {
+    if (!el || !(el instanceof Element)) return false;
+    if (el instanceof HTMLTextAreaElement) return true;
+    return el.isContentEditable === true;
+  }
+  function findSendButton() {
+    const buttons = document.querySelectorAll("button");
+    for (const b of buttons) {
+      const label = (b.getAttribute("aria-label") || "").trim().toLowerCase();
+      if (
+        (label.startsWith("send") || label.startsWith("送信")) &&
+        isVisible(b) &&
+        !b.disabled
+      )
+        return b;
+    }
+    return null;
+  }
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (!settings.enterGuard || sendingSyntheticEnter) return;
+      if (e.key !== "Enter") return;
+      if (e.isComposing || e.keyCode === 229) return;
+      const target = e.target;
+      if (!isComposer(target)) return;
+      if (e.ctrlKey || e.metaKey) {
+        // A deliberate send: prefer the app's own send button. If there is
+        // none to click, hand the app a plain Enter of our own (its send).
+        const btn = findSendButton();
+        e.preventDefault();
+        e.stopPropagation();
+        if (btn) {
+          btn.click();
+        } else {
+          sendingSyntheticEnter = true;
+          target.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: "Enter",
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+          sendingSyntheticEnter = false;
+        }
+        return;
+      }
+      if (e.shiftKey) return; // Shift+Enter already inserts a newline.
+      e.preventDefault();
+      e.stopPropagation();
+      if (target instanceof HTMLTextAreaElement) {
+        const start = target.selectionStart ?? target.value.length;
+        const end = target.selectionEnd ?? target.value.length;
+        target.setRangeText("\n", start, end, "end");
+        target.dispatchEvent(new Event("input", { bubbles: true }));
+      } else {
+        document.execCommand("insertText", false, "\n");
+      }
+    },
+    true,
+  );
+
   // ---- Watch loop ----
   let busySince = null;
   let lastUnread = null;
@@ -286,14 +372,21 @@
     const now = Date.now();
     if (busy) {
       if (busySince === null) busySince = now;
-    } else if (busySince !== null) {
       const elapsedMin = (now - busySince) / 60000;
-      busySince = null;
-      if (
-        settings.events.completion &&
-        elapsedMin >= settings.thresholdMinutes
-      ) {
-        notify("completion", t.completionTitle, t.completionMessage);
+      setArmed(
+        settings.events.completion && elapsedMin >= settings.thresholdMinutes,
+      );
+    } else {
+      setArmed(false);
+      if (busySince !== null) {
+        const elapsedMin = (now - busySince) / 60000;
+        busySince = null;
+        if (
+          settings.events.completion &&
+          elapsedMin >= settings.thresholdMinutes
+        ) {
+          notify("completion", t.completionTitle, t.completionMessage);
+        }
       }
     }
 
