@@ -28,14 +28,16 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     tabId: sender.tab.id,
     windowId: sender.tab.windowId,
   });
-  chrome.notifications.create(id, {
-    type: "basic",
-    iconUrl: "icons/icon128.png",
-    title: cleanText(msg.title, "MuseBell-Duo", 120),
-    message: cleanText(msg.message, "", 240),
-    priority: 2,
-    requireInteraction: msg.kind === "approval",
-  });
+  chrome.notifications
+    .create(id, {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: cleanText(msg.title, "MuseBell-Duo", 120),
+      message: cleanText(msg.message, "", 240),
+      priority: 2,
+      requireInteraction: msg.kind === "approval",
+    })
+    .catch(() => {});
 });
 
 // The toolbar icon mirrors the attention state per tab: the Duo badge is a
