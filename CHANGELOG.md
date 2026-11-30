@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.3.4] - 2026-11-30
+
+### English
+
+- Approval detection fixed, from a real-machine finding: Muse's approval prompt is an inline card in the chat stream, not a modal, and its buttons are "許可する" / "許可しない" — the deny label starts with the approve word, so it was never recognised. Inline prompt cards are now detected (an approve/deny button pair in a small container), and deny labels are classified before approve labels.
+
+### 日本語
+
+- 承認検知を修正（実機の知見から）。Muse の承認はモーダルではなくチャットの流れの中のインラインカードで、ボタンは「許可する」「許可しない」。否定側が肯定の語で始まるため対として認識できていなかった。インラインカードも検知対象に加え、否定を肯定より先に判定するよう改めた。
+
 ## [0.3.3] - 2026-11-30
 
 ### English
