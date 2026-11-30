@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-0.2.1-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.2.2-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -103,7 +103,7 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 
 ### 特長
 
-- **承認・入力のアラート** — 判断が要るダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。
+- **承認・入力のアラート** — 判断が必要なダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。
 - **閾値つきの完了アラート** — 短い応答では鳴りません。Muse の処理中があなたの閾値（例：3分）以上続いて応答が出た時だけ呼びます。
 - **見張り中が目に見える** — 処理中が閾値を超えたら、ベルボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
 - **別のチャットのアラート** — 他のチャットに変化があれば、正面がメインチャットでも呼びます。

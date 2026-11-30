@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.2.2] - 2026-11-30
+
+### English
+
+- Wording: the Japanese README now says "a dialog that needs your decision" with the fuller phrasing (判断が必要なダイアログ). Japanese text only.
+
+### 日本語
+
+- 文言の修正。README の「判断が要るダイアログ」を「判断が必要なダイアログ」に改めた。
+
 ## [0.2.1] - 2026-11-30
 
 ### English
