@@ -1,0 +1,242 @@
+'use strict';
+
+// MuseBell-Duo floating settings panel (content script).
+// The Muse app runs as an installed PWA window with no browser toolbar,
+// so the extension popup is unreachable there. The only visible surface is
+// this in-page floating button and its settings panel; watching and
+// notifying happen invisibly in watcher.js / background.js.
+
+(() => {
+  const bell = window.MuseBell;
+  if (!bell) return;
+
+  const lang = (navigator.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+  const L = {
+    ja: {
+      title: 'MuseBell-Duo 設定',
+      approval: '承認・入力が必要になったら知らせる',
+      completion: '長い応答が終わったら知らせる',
+      sidechat: '裏のチャットに結果が届いたら知らせる',
+      threshold: '完了通知の閾値（ぐるぐるが続いた時間）',
+      minutes: '分以上',
+      delivery: '届け方',
+      both: '音と通知',
+      sound: '音のみ',
+      toast: '通知のみ',
+      test: 'テスト通知',
+      note: '設定はこの端末にだけ保存されます。外部に送信される情報はありません。',
+      open: 'MuseBell-Duo の設定を開く',
+    },
+    en: {
+      title: 'MuseBell-Duo settings',
+      approval: 'Notify when approval / input is needed',
+      completion: 'Notify when a long reply finishes',
+      sidechat: 'Notify when a background chat gets a result',
+      threshold: 'Completion threshold (busy time)',
+      minutes: 'min or more',
+      delivery: 'Delivery',
+      both: 'Sound and notification',
+      sound: 'Sound only',
+      toast: 'Notification only',
+      test: 'Test notification',
+      note: 'Settings are stored only on this device. Nothing is sent anywhere.',
+      open: 'Open MuseBell-Duo settings',
+    },
+  }[lang];
+
+  const host = document.createElement('div');
+  host.id = 'musebell-duo-root';
+  const shadow = host.attachShadow({ mode: 'closed' });
+
+  const style = document.createElement('style');
+  style.textContent = `
+    :host { all: initial; }
+    .wrap {
+      position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #1f1f1f;
+    }
+    .fab {
+      width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
+      background: #1E4A7A; box-shadow: 0 4px 14px rgba(0,0,0,.35);
+      display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .fab:hover { background: #26598f; }
+    .fab svg { width: 24px; height: 24px; }
+    .fab .dot {
+      position: absolute; top: 2px; right: 2px; width: 10px; height: 10px;
+      border-radius: 50%; background: #E86A4A; border: 2px solid #fff;
+    }
+    .fabWrap { position: relative; margin-left: auto; width: 46px; }
+    .panel {
+      display: none; width: 300px; margin-bottom: 10px; background: #fff;
+      border-radius: 14px; box-shadow: 0 10px 34px rgba(0,0,0,.30);
+      overflow: hidden; border: 1px solid rgba(0,0,0,.08);
+    }
+    .panel.open { display: block; }
+    .head {
+      background: #1E4A7A; color: #fff; padding: 10px 14px;
+      font-size: 14px; font-weight: 600; letter-spacing: .02em;
+    }
+    .body { padding: 12px 14px 14px; font-size: 13px; }
+    .row { display: flex; align-items: flex-start; gap: 8px; margin: 9px 0; }
+    .row input[type="checkbox"] { margin-top: 2px; accent-color: #1E4A7A; }
+    .row label { line-height: 1.45; cursor: pointer; }
+    .sub { margin: 12px 0 4px; font-weight: 600; }
+    .inline { display: flex; align-items: center; gap: 6px; }
+    input[type="number"] {
+      width: 64px; padding: 5px 7px; font-size: 13px;
+      border: 1px solid #c9c9c9; border-radius: 8px;
+    }
+    select {
+      width: 100%; padding: 6px 7px; font-size: 13px;
+      border: 1px solid #c9c9c9; border-radius: 8px; background: #fff;
+    }
+    .test {
+      margin-top: 12px; width: 100%; padding: 8px 0; cursor: pointer;
+      border: 1px solid #1E4A7A; color: #1E4A7A; background: #fff;
+      border-radius: 9px; font-size: 13px; font-weight: 600;
+    }
+    .test:hover { background: #eef4fa; }
+    .note { margin-top: 10px; font-size: 11px; color: #666; line-height: 1.5; }
+  `;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'wrap';
+
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+
+  const head = document.createElement('div');
+  head.className = 'head';
+  head.textContent = L.title;
+  panel.appendChild(head);
+
+  const body = document.createElement('div');
+  body.className = 'body';
+  panel.appendChild(body);
+
+  function checkboxRow(key, labelText) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = `mb-${key}`;
+    const label = document.createElement('label');
+    label.htmlFor = input.id;
+    label.textContent = labelText;
+    row.appendChild(input);
+    row.appendChild(label);
+    return { row, input };
+  }
+
+  const evApproval = checkboxRow('approval', L.approval);
+  const evCompletion = checkboxRow('completion', L.completion);
+  const evSidechat = checkboxRow('sidechat', L.sidechat);
+  body.appendChild(evApproval.row);
+  body.appendChild(evCompletion.row);
+  body.appendChild(evSidechat.row);
+
+  const thSub = document.createElement('div');
+  thSub.className = 'sub';
+  thSub.textContent = L.threshold;
+  body.appendChild(thSub);
+  const thRow = document.createElement('div');
+  thRow.className = 'inline';
+  const thInput = document.createElement('input');
+  thInput.type = 'number';
+  thInput.min = '1';
+  thInput.max = '120';
+  thInput.step = '1';
+  const thUnit = document.createElement('span');
+  thUnit.textContent = L.minutes;
+  thRow.appendChild(thInput);
+  thRow.appendChild(thUnit);
+  body.appendChild(thRow);
+
+  const dlSub = document.createElement('div');
+  dlSub.className = 'sub';
+  dlSub.textContent = L.delivery;
+  body.appendChild(dlSub);
+  const dlSelect = document.createElement('select');
+  [['both', L.both], ['sound', L.sound], ['toast', L.toast]].forEach(([value, text]) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    dlSelect.appendChild(opt);
+  });
+  body.appendChild(dlSelect);
+
+  const testBtn = document.createElement('button');
+  testBtn.className = 'test';
+  testBtn.type = 'button';
+  testBtn.textContent = L.test;
+  body.appendChild(testBtn);
+
+  const note = document.createElement('div');
+  note.className = 'note';
+  note.textContent = L.note;
+  body.appendChild(note);
+
+  const fabWrap = document.createElement('div');
+  fabWrap.className = 'fabWrap';
+  const fab = document.createElement('button');
+  fab.className = 'fab';
+  fab.type = 'button';
+  fab.title = L.open;
+  fab.setAttribute('aria-label', L.open);
+  fab.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/>' +
+    '<path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>' +
+    '<span class="dot"></span>';
+  fabWrap.appendChild(fab);
+
+  wrap.appendChild(panel);
+  wrap.appendChild(fabWrap);
+  shadow.appendChild(style);
+  shadow.appendChild(wrap);
+  document.documentElement.appendChild(host);
+
+  function render(s) {
+    evApproval.input.checked = !!s.events.approval;
+    evCompletion.input.checked = !!s.events.completion;
+    evSidechat.input.checked = !!s.events.sidechat;
+    thInput.value = String(s.thresholdMinutes);
+    dlSelect.value = s.delivery;
+  }
+
+  function currentFromUi() {
+    const base = bell.getSettings();
+    const minutes = parseInt(thInput.value, 10);
+    return {
+      events: {
+        approval: evApproval.input.checked,
+        completion: evCompletion.input.checked,
+        sidechat: evSidechat.input.checked,
+      },
+      thresholdMinutes: Number.isFinite(minutes) && minutes > 0 ? minutes : base.thresholdMinutes,
+      delivery: dlSelect.value,
+    };
+  }
+
+  function save() {
+    const next = currentFromUi();
+    chrome.storage.local.set({ [bell.storageKey]: next });
+  }
+
+  [evApproval.input, evCompletion.input, evSidechat.input, thInput, dlSelect].forEach((el) => {
+    el.addEventListener('change', save);
+  });
+  testBtn.addEventListener('click', () => bell.testNotify());
+  fab.addEventListener('click', () => {
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) render(bell.getSettings());
+  });
+
+  bell.ready.then(() => render(bell.getSettings()));
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[bell.storageKey]) render(bell.getSettings());
+  });
+})();

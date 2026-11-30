@@ -1,0 +1,146 @@
+# MuseBell-Duo
+
+[![version](https://img.shields.io/badge/version-0.1.0-blue)](projects/app/manifest.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
+
+**English** | [日本語](#japanese)
+
+A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — a sound and/or an OS notification — at the moments the ball moves to your side: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
+
+<a id="overview"></a>
+
+## Overview
+
+Muse often works for minutes at a time. While it works, you have to keep one eye on its window: an approval card may be waiting (and can time out), a long reply may have finished, or a side chat may have received a result — signalled only by a small blue dot you notice only when you happen to look. MuseBell-Duo turns those moments into a bell you can hear and a notification you can click, so you can look away, concentrate on something else, and come back exactly when you are needed.
+
+The Muse app usually runs as an installed PWA window, which has no browser toolbar — so this extension has no popup. Its only visible surface is a small floating button on the Muse page itself, opening the settings panel. Watching and notifying happen invisibly in the background.
+
+<a id="features"></a>
+
+## Features
+
+- **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately.
+- **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the reply lands are you called. The longer the wait, the more the bell matters.
+- **Background chat alerts** — when unread activity appears in the chat list (a side chat received a result), you are called even if the main chat is in front of you.
+- **Sound and/or OS notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
+- **100% local, zero tracking** — the extension only observes the Muse page in your own browser. Nothing is collected or sent anywhere.
+
+<a id="settings"></a>
+
+## Settings
+
+Open the floating bell button at the bottom-right of the Muse page. Three things, nothing more:
+
+| Setting | What it does |
+| :--- | :--- |
+| Events | Which moments ring: approval/input, long-reply completion, background chat results |
+| Threshold | How long Muse must be busy before a completion rings (minutes) |
+| Delivery | Sound only, OS notification only, or both |
+
+A test button lets you hear and see a sample notification.
+
+<a id="installation"></a>
+
+## Installation
+
+Not yet published on a store. To try it now:
+
+1. Download or clone this repository and unzip if needed.
+2. Open `chrome://extensions/` and turn on Developer mode.
+3. Choose "Load unpacked" and select the `projects/app` folder (the folder containing `manifest.json`).
+4. Open muse.ai (or its installed PWA window) and look for the bell button at the bottom-right.
+
+<a id="privacy"></a>
+
+## Privacy
+
+MuseBell-Duo runs entirely in your browser. It reads only the visible state of the Muse page (dialogs, busy indicators, unread badges) to decide when to ring. It stores only your three settings, in local extension storage. It has no server, no analytics, and no external requests.
+
+<a id="development"></a>
+
+## Development
+
+- `npm test` — syntax-checks the extension scripts and verifies version consistency.
+- `npm run build` — builds the release ZIP under `releases/`.
+- `npm run update-version -- <X.Y.Z>` — bumps the version everywhere it appears.
+
+Detection of Muse page states is heuristic (dialog roles, busy indicators, unread badges), so a Muse UI change can shift it. Reports with a screenshot of the missed moment are welcome.
+
+<a id="license"></a>
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+<a id="japanese"></a>
+
+## 日本語 (Japanese)
+
+Muse のための呼び鈴です。MuseBell-Duo は、あなたの Muse（muse.ai）のウィンドウを見張り、ボールがあなたの側に移った瞬間に、音と／または OS 通知で呼びます。承認や入力の表示が出た時、長い応答がようやく終わった時、裏のチャットに結果が届いた時です。承認を代わりに押すことはしません。「気づける」ようにするだけです。
+
+<a id="ja-overview"></a>
+
+### 概要
+
+Muse は一度に数分単位で作業します。その間、あなたは Muse のウィンドウから目が離せません。承認カードが待っているかもしれず（しかもタイムアウトします）、長い応答が終わっているかもしれず、サイドチャットに結果が届いていても青い点だけでは見に行った時にしか気づけません。MuseBell-Duo はそれらの瞬間を「聞こえるベル」と「クリックできる通知」に変えます。目を離して、正面の作業に集中して、必要になった瞬間にだけ戻ってこられます。
+
+Muse アプリは通常、インストール型の PWA ウィンドウとして動きます。ツールバーが無いため、この拡張にポップアップはありません。見えるのは Muse のページ右下に浮かぶ小さなベルボタンと、そこから開く設定パネルだけです。見張りと通知は裏で動きます。
+
+<a id="ja-features"></a>
+
+### 特長
+
+- **承認・入力のアラート** — 判断が要るダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。
+- **閾値つきの完了アラート** — 短い応答では鳴りません。Muse の処理中があなたの閾値（例：3分）以上続いて応答が出た時だけ呼びます。待つ時間が長いほど、ベルの意味が出ます。
+- **裏チャットのアラート** — チャット一覧に未読の動き（サイドチャットの結果など）が出たら、正面がメインチャットでも呼びます。
+- **音と／または OS 通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
+- **100% ローカル、トラッキングなし** — 拡張はあなたのブラウザ内の Muse ページだけを観察します。何も収集せず、どこにも送信しません。
+
+<a id="ja-settings"></a>
+
+### 設定
+
+Muse のページ右下のベルボタンから開きます。設定は3つだけです。
+
+| 設定 | 内容 |
+| :--- | :--- |
+| 通知イベント | どの瞬間に鳴らすか（承認・入力／長い応答の完了／裏チャットの結果） |
+| 閾値 | 完了を鳴らすまでの処理中の長さ（分） |
+| 届け方 | 音のみ／OS 通知のみ／両方 |
+
+テストボタンで、音と通知の見本を確認できます。
+
+<a id="ja-installation"></a>
+
+### インストール
+
+ストア未公開です。今すぐ試すには：
+
+1. このリポジトリをダウンロード（またはクローン）し、必要なら展開します。
+2. `chrome://extensions/` を開き、デベロッパーモードを ON にします。
+3. 「パッケージ化されていない拡張機能を読み込む」で、`projects/app` フォルダ（`manifest.json` があるフォルダ）を選びます。
+4. muse.ai（またはインストール済み PWA ウィンドウ）を開くと、右下にベルボタンが出ます。
+
+<a id="ja-privacy"></a>
+
+### プライバシー
+
+MuseBell-Duo はブラウザ内だけで動きます。読むのは Muse ページの見える状態（ダイアログ、処理中表示、未読バッジ）だけで、鳴らすかどうかを判断するためです。保存するのは3つの設定だけで、拡張のローカルストレージに置きます。サーバーも、解析も、外部リクエストもありません。
+
+<a id="ja-development"></a>
+
+### 開発
+
+- `npm test` — 拡張スクリプトの構文チェックと、バージョン整合性の検証。
+- `npm run build` — `releases/` にリリース ZIP を作ります。
+- `npm run update-version -- <X.Y.Z>` — バージョン表記を一括更新します。
+
+Muse ページの状態検知はヒューリスティック（ダイアログの役割、処理中表示、未読バッジ）なので、Muse の UI 変更でずれることがあります。気づけなかった瞬間のスクリーンショット付きの報告を歓迎します。
+
+<a id="ja-license"></a>
+
+### ライセンス
+
+MIT。[LICENSE](LICENSE) を参照してください。

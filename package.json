@@ -1,0 +1,11 @@
+{
+  "name": "musebell-duo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --check projects/app/background.js && node --check projects/app/watcher.js && node --check projects/app/panel.js && python3 scripts/check_version.py",
+    "build": "python3 scripts/check_version.py && python3 scripts/create_package.py",
+    "update-version": "python3 scripts/update_version.py"
+  }
+}
