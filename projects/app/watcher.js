@@ -61,9 +61,7 @@
         : DEFAULT_SETTINGS.delivery,
       enterGuard: ["ctrl", "alt"].includes(raw.enterGuard)
         ? raw.enterGuard
-        : raw.enterGuard === true
-          ? "ctrl" // 0.2.x stored a boolean; true meant Ctrl+Enter.
-          : "off",
+        : "off",
     };
   }
 
