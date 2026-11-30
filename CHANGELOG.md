@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.2.1] - 2026-11-30
+
+### English
+
+- Wording: the description now reaches you "with a sound or a message" instead of "a sound and/or an OS notification", matching the delivery wording used in the settings panel. Applied to the extension description and the README, in both languages.
+
+### 日本語
+
+- 文言の修正。説明文の「音と／またはOS通知」を「音またはメッセージ」に改め、設定パネルの「通知方法」の言い回しに揃えた。拡張の説明文と README に、日英とも同様の修正。
+
 ## [0.2.0] - 2026-11-30
 
 ### English

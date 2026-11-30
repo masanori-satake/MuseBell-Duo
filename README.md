@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-0.2.0-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.2.1-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -15,7 +15,7 @@
 
 ## English
 
-A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — a sound and/or an OS notification — when it is your turn: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
+A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — with a sound or message notification — when it is your turn: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
 
 <a id="overview"></a>
 
@@ -31,9 +31,9 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 - **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately.
 - **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the reply lands are you called.
-- **Background chat alerts** — when unread activity appears in the chat list (a side chat received a result), you are called even if the main chat is in front of you.
+- **Background chat alerts** — when something changes in another chat, you are called even if the main chat is in front of you.
 - **Standing guard, visibly** — once a busy period passes your threshold, the dot on the bell button blinks amber: a completion ring is now promised, so you can leave the screen and still be called when it finishes.
-- **Sound and/or OS notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
+- **Sound or message notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
 - **Enter guard (optional)** — for IME users, whose Enter both confirms a conversion and sends: when on, Enter inserts a newline and Ctrl+Enter sends. No more accidental sends.
 - **100% local, zero tracking** — the extension only observes the Muse page in your own browser. Nothing is collected or sent anywhere.
 
@@ -89,7 +89,7 @@ MIT. See [LICENSE](LICENSE).
 
 ## 日本語 (Japanese)
 
-Muse のための呼び鈴です。MuseBell-Duo は、あなたの Muse（muse.ai）のウィンドウを見張り、あなたのターンになった時に、音と／または OS 通知で呼びます。承認や入力の表示が出た時、長い応答がようやく終わった時、別のチャットに結果が届いた時です。承認を代わりに押すことはしません。「気づける」ようにするだけです。
+Muse のための呼び鈴です。MuseBell-Duo は、あなたの Muse（muse.ai）のウィンドウを見張り、あなたのターンになった時に、音とまたはメッセージの通知で呼びます。承認や入力の表示が出た時、長い応答がようやく終わった時、別のチャットに結果が届いた時です。承認を代わりに押すことはしません。「気づける」ようにするだけです。
 
 <a id="ja-overview"></a>
 
@@ -106,8 +106,8 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 - **承認・入力のアラート** — 判断が要るダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。
 - **閾値つきの完了アラート** — 短い応答では鳴りません。Muse の処理中があなたの閾値（例：3分）以上続いて応答が出た時だけ呼びます。
 - **見張り中が目に見える** — 処理中が閾値を超えたら、ベルボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
-- **別のチャットのアラート** — チャット一覧に未読の動き（別のチャットの結果など）が出たら、正面がメインチャットでも呼びます。
-- **音と／または OS 通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
+- **別のチャットのアラート** — 他のチャットに変化があれば、正面がメインチャットでも呼びます。
+- **音とまたはメッセージの通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
 - **Enterガード（任意）** — 日本語入力では漢字の確定も送信も Enter なので、誤って送信することがよくあります。オンにすると Enter は改行になり、送信は Ctrl+Enter になります。
 - **100% ローカル、トラッキングなし** — 拡張はあなたのブラウザ内の Muse ページだけを観察します。何も収集せず、どこにも送信しません。
 
