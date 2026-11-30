@@ -15,7 +15,7 @@
     events: { approval: true, completion: true, sidechat: true },
     thresholdMinutes: 3,
     delivery: "both", // 'sound' | 'toast' | 'both'
-    enterGuard: false,
+    enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
   };
 
   const STRINGS = {
@@ -59,7 +59,11 @@
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
         : DEFAULT_SETTINGS.delivery,
-      enterGuard: raw.enterGuard === true,
+      enterGuard: ["ctrl", "alt"].includes(raw.enterGuard)
+        ? raw.enterGuard
+        : raw.enterGuard === true
+          ? "ctrl" // 0.2.x stored a boolean; true meant Ctrl+Enter.
+          : "off",
     };
   }
 
@@ -287,7 +291,8 @@
   // For Japanese IME users, Enter both confirms a kanji conversion and
   // sends the message, so a conversion Enter can send a half-written
   // message by accident. When enabled, plain Enter in the chat composer
-  // inserts a newline instead of sending, and Ctrl+Enter sends. The IME
+  // inserts a newline instead of sending, and the chosen send key
+  // (Ctrl+Enter or Alt+Enter) sends. The IME
   // composition itself is never intercepted: a composing Enter always
   // passes through untouched, so conversion keeps working as usual.
   let sendingSyntheticEnter = false;
@@ -312,12 +317,17 @@
   document.addEventListener(
     "keydown",
     (e) => {
-      if (!settings.enterGuard || sendingSyntheticEnter) return;
+      if (settings.enterGuard === "off" || sendingSyntheticEnter) return;
       if (e.key !== "Enter") return;
       if (e.isComposing || e.keyCode === 229) return;
       const target = e.target;
       if (!isComposer(target)) return;
-      if (e.ctrlKey || e.metaKey) {
+      const sendCombo =
+        settings.enterGuard === "ctrl" ? e.ctrlKey || e.metaKey : e.altKey;
+      const otherCombo =
+        settings.enterGuard === "ctrl" ? e.altKey : e.ctrlKey || e.metaKey;
+      if (otherCombo && !sendCombo) return; // Not our key: leave it alone.
+      if (sendCombo) {
         // A deliberate send: prefer the app's own send button. If there is
         // none to click, hand the app a plain Enter of our own (its send).
         const btn = findSendButton();
