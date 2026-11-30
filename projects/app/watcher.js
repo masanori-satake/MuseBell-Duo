@@ -23,9 +23,9 @@
       approvalMessage: '承認や確認が必要な表示が出ています。',
       completionTitle: 'Muse の応答が完了しました',
       completionMessage: '長い処理が終わり、次のコメントが出ました。',
-      sidechatTitle: '裏のチャットに動きがあります',
+      sidechatTitle: '別のチャットに動きがあります',
       sidechatMessage: '別のチャットに新しい結果が届いています。',
-      testTitle: 'MuseBell-Duo テスト通知',
+      testTitle: 'MuseBell-Duo 通知テスト',
       testMessage: '通知はこのように届きます。',
     },
     en: {
