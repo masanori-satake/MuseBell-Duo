@@ -3,6 +3,18 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.2.0] - 2026-11-30
+
+### English
+
+- The bell now shows when it is standing guard: once a busy period passes the threshold, the dot on the floating button blinks amber — a completion ring is promised, so you can leave the screen and still be called when it finishes.
+- New optional Enter guard (off by default): for IME users, Enter inserts a newline instead of sending, and Ctrl+Enter sends. IME composition is never intercepted, so conversion works exactly as before.
+
+### 日本語
+
+- 「見張り中」が目に見えるようになった。処理中が閾値を超えると、フローティングボタンのドットが黄色くゆっくり点滅する。終わったら知らせる約束ができた合図で、画面を離れて待てる。
+- 任意の Enterガードを追加（既定はオフ）。日本語入力向けに、Enter は改行、送信は Ctrl+Enter になる。IME の変換中には一切触らないため、確定操作は従来どおり。
+
 ## [0.1.0] - 2026-11-30
 
 ### English
