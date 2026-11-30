@@ -344,3 +344,27 @@ test("an unread-count increase rings the background-chat bell", async () => {
     ["sidechat"],
   );
 });
+
+test("an edit form with the input beside the button row does not ring", async () => {
+  const w = loadWatcher();
+  const form = el("form", {}, "", [
+    el("div", {}, "", [el("input", { type: "text" })]),
+    el("div", {}, "", [button("Confirm"), button("Cancel")]),
+  ]);
+  w.body.appendChild(form);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
+test("a plaintext-only contenteditable counts as a field", async () => {
+  const w = loadWatcher();
+  const form = el("div", {}, "", [
+    el("div", { contenteditable: "plaintext-only" }, "draft"),
+    el("div", {}, "", [button("Allow"), button("Deny")]),
+  ]);
+  w.body.appendChild(form);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});

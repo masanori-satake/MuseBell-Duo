@@ -312,6 +312,30 @@
     return found;
   }
 
+  // A prompt asks for a decision, not typing. If the candidate — or a
+  // same-sized ancestor around it, such as the <form> wrapping an
+  // inline edit — holds a text field, it is an edit form the user
+  // opened themselves (rename, edit-in-place), not a prompt. The real
+  // approval card holds no field. The field can sit beside the button
+  // row rather than inside it, and contenteditable comes in more
+  // forms than just "true" (both points raised in review, PR #9).
+  const FIELD_SELECTOR =
+    'input, textarea, select, [contenteditable=""], ' +
+    '[contenteditable="true"], [contenteditable="plaintext-only"]';
+  function isEditForm(candidate) {
+    let el = candidate;
+    for (let depth = 0; depth < 4 && el; depth++) {
+      if (
+        el.querySelectorAll("button").length > 6 ||
+        (el.textContent || "").length > 1500
+      )
+        break;
+      if (el.querySelector(FIELD_SELECTOR) !== null) return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
   // Muse's approval prompt is not a modal: it is an inline card in the
   // chat stream (verified on the real machine, 2026-11-30). Find those
   // too: from each visible deny button, walk up to the smallest ancestor
@@ -331,18 +355,10 @@
           if (classifyButton(b) === "approve") hasApprove = true;
         });
         if (hasApprove) {
-          // A container holding a text field is an inline edit form
-          // (rename, edit-in-place), not a prompt: the user opened it
-          // themselves and is already looking at it. The real approval
-          // card holds no field — it asks for a decision, not typing.
-          const hasField =
-            el.querySelector(
-              'input, textarea, select, [contenteditable="true"]',
-            ) !== null;
           if (
-            !hasField &&
             inner.length <= 6 &&
             (el.textContent || "").length <= 1500 &&
+            !isEditForm(el) &&
             !found.includes(el)
           )
             found.push(el);
