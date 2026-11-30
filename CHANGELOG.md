@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.3.6] - 2026-11-30
+
+### English
+
+- Japanese wording unified: the bell is now always 「呼び鈴」 in user-facing Japanese text (README and store copy). 「ベル」 and a bare 「鈴」 no longer appear. English text is unchanged.
+
+### 日本語
+
+- 日本語の文言を統一した。利用者が読む日本語では、ベルの呼び方を「呼び鈴」にそろえた（README とストア掲載文）。「ベル」「鈴」の単独使用は無くなった。英語の文面は変更なし。
+
 ## [0.3.5] - 2026-11-30
 
 ### English
