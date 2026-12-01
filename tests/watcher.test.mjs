@@ -145,7 +145,7 @@ class El extends ElementStub {
   }
 }
 
-function loadWatcher({ settings, timers } = {}) {
+function loadWatcher({ settings, timers, audioPeaks } = {}) {
   const root = new El("html");
   const body = root.appendChild(new El("body"));
   const messages = [];
@@ -178,6 +178,39 @@ function loadWatcher({ settings, timers } = {}) {
       return 1;
     },
   };
+  if (audioPeaks) {
+    windowStub.AudioContext = class {
+      constructor() {
+        this.state = "running";
+        this.currentTime = 0;
+        this.destination = {};
+      }
+      resume() {
+        return Promise.resolve();
+      }
+      createOscillator() {
+        return {
+          type: "",
+          frequency: { value: 0 },
+          connect: (n) => n,
+          start() {},
+          stop() {},
+        };
+      }
+      createGain() {
+        return {
+          gain: {
+            value: 0,
+            setValueAtTime() {},
+            exponentialRampToValueAtTime(v) {
+              audioPeaks.push(v);
+            },
+          },
+          connect: (n) => n,
+        };
+      }
+    };
+  }
   const chromeStub = {
     storage: {
       local: {
@@ -214,6 +247,8 @@ function loadWatcher({ settings, timers } = {}) {
     MutationObserver: MutationObserverStub,
     getComputedStyle: () => ({ display: "block", visibility: "visible" }),
     structuredClone: (v) => JSON.parse(JSON.stringify(v)),
+    setTimeout: windowStub.setTimeout,
+    clearTimeout: windowStub.clearTimeout,
     console,
   });
   vm.runInContext(watcherSource, context);
@@ -467,4 +502,23 @@ test("a new ring replaces pending repeats", async () => {
   first.forEach((t) => t.fn());
   const rang = env.events.filter((e) => e.type === "musebell:rang").length;
   assert.equal(rang, 2);
+});
+
+test("whisper mode scales the ring gain down", async () => {
+  const loud = [];
+  const env1 = loadWatcher({ settings: {}, audioPeaks: loud });
+  await flush();
+  env1.bell.testNotify();
+  const soft = [];
+  const env2 = loadWatcher({
+    settings: { whisper: { on: true } },
+    audioPeaks: soft,
+  });
+  await flush();
+  env2.bell.testNotify();
+  assert.ok(loud.length > 0 && soft.length > 0);
+  assert.ok(
+    soft[0] < loud[0] * 0.6,
+    `whisper peak ${soft[0]} should be well below normal ${loud[0]}`,
+  );
 });

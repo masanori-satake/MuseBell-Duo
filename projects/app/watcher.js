@@ -272,7 +272,7 @@
     // Whisper mode: the ring is softer (the strike partials stay, so
     // it remains noticeable) and the panel answers with light.
     const whisper = isWhisperActive();
-    gainScale = whisper ? 0.45 : 1;
+    gainScale = whisper ? 0.25 : 1;
     // The panel floats a small heart on ring in heart seasons, and
     // glows at the edges in whisper mode.
     window.dispatchEvent(
