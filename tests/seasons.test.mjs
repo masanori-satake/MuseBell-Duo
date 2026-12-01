@@ -12,7 +12,8 @@ const source = readFileSync(
 const sandbox = {};
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
-const { seasonFor, seasonById, easterSunday } = sandbox.MuseBellSeasons;
+const { seasonFor, seasonById, easterSunday, thanksgivingDay } =
+  sandbox.MuseBellSeasons;
 
 function id(y, m, d, lang) {
   const s = seasonFor(new Date(y, m - 1, d), lang);
@@ -83,4 +84,31 @@ test("anytime costumes are never auto-picked, but can be pinned", () => {
       assert.notEqual(sEn ? sEn.id : null, pin);
     }
   }
+});
+
+test("calendar gaps filled (ja): setsubun, whiteday, tsuyu, obon, shichigosan, joyanokane", () => {
+  assert.equal(id(2026, 2, 3, "ja"), "setsubun");
+  assert.equal(id(2026, 2, 4, "ja"), null);
+  assert.equal(id(2026, 3, 14, "ja"), "whiteday");
+  assert.equal(id(2026, 3, 14, "en"), null);
+  assert.equal(id(2026, 6, 15, "ja"), "tsuyu");
+  assert.equal(id(2026, 7, 1, "ja"), "tanabata");
+  assert.equal(id(2026, 8, 14, "ja"), "obon");
+  assert.equal(id(2026, 11, 15, "ja"), "shichigosan");
+  assert.equal(id(2026, 12, 31, "ja"), "joyanokane");
+  assert.equal(id(2026, 12, 31, "en"), "newyear-en");
+});
+
+test("calendar gaps filled (en): stpatricks, july4, thanksgiving", () => {
+  assert.equal(id(2026, 3, 17, "en"), "stpatricks");
+  assert.equal(id(2026, 3, 17, "ja"), null);
+  assert.equal(id(2026, 7, 4, "en"), "july4");
+  assert.equal(id(2026, 7, 4, "ja"), "tanabata");
+  // Thanksgiving: the fourth Thursday of November (2026: Nov 26,
+  // 2025: Nov 27); the window covers Thursday and Friday.
+  assert.equal(thanksgivingDay(2026).getDate(), 26);
+  assert.equal(thanksgivingDay(2025).getDate(), 27);
+  assert.equal(id(2026, 11, 26, "en"), "thanksgiving");
+  assert.equal(id(2026, 11, 27, "en"), "thanksgiving");
+  assert.equal(id(2026, 11, 28, "en"), null);
 });

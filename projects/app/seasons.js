@@ -35,6 +35,24 @@
     '<svg width="24" height="30" viewBox="0 0 16 20"><ellipse cx="8" cy="10" rx="7" ry="9" fill="#B9A7E0"/><path d="M1.5 8 Q8 4.5 14.5 8" stroke="#fff" stroke-width="2" fill="none"/><path d="M1.5 13 Q8 9.5 14.5 13" stroke="#F6C6D8" stroke-width="2" fill="none"/></svg>';
   const CONFETTI =
     '<svg width="20" height="16" viewBox="0 0 20 16"><circle cx="3" cy="4" r="1.6" fill="#F2C14E"/><circle cx="10" cy="2" r="1.6" fill="#E86A8A"/><circle cx="17" cy="5" r="1.6" fill="#7FB2E0"/><path d="M5 10 q2 2 4 0" stroke="#F2C14E" stroke-width="1.6" fill="none"/><path d="M13 12 q2 2 4 0" stroke="#7FB2E0" stroke-width="1.6" fill="none"/></svg>';
+  const HORNS =
+    '<svg width="30" height="14" viewBox="0 0 30 14"><path d="M4 13 L6 3 Q10 1 11 6 L10 13 Z" fill="#C93A3A"/><path d="M26 13 L24 3 Q20 1 19 6 L20 13 Z" fill="#C93A3A"/></svg>';
+  const WHITE_HEART =
+    '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 20.5s-6.8-4.4-8.9-8.3C1.7 9.3 3.5 6 6.6 6c1.8 0 3.1 1 3.9 2.1h3c.8-1.1 2.1-2.1 3.9-2.1 3.1 0 4.9 3.3 3.5 6.2-2.1 3.9-8.9 8.3-8.9 8.3z" fill="#fff"/><path d="M12 18.6s-5.4-3.5-7-6.5C3.9 9.9 5.3 7.4 7.7 7.4c1.4 0 2.4.8 3 1.6h2.6c.6-.8 1.6-1.6 3-1.6 2.4 0 3.8 2.5 2.7 4.7-1.6 3-7 6.5-7 6.5z" fill="#B9CCE0"/></svg>';
+  const SHAMROCK =
+    '<svg width="20" height="20" viewBox="0 0 24 24"><g fill="#7CC48F"><circle cx="8" cy="9" r="5"/><circle cx="16" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></g><path d="M12 17 Q12 21 9 23" stroke="#7CC48F" stroke-width="2" fill="none"/></svg>';
+  const HYDRANGEA =
+    '<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="8" cy="9" r="4.4" fill="#B7A6E8"/><circle cx="16" cy="9" r="4.4" fill="#93B8E8"/><circle cx="12" cy="15" r="4.4" fill="#C9BDF2"/><circle cx="17" cy="15" r="3.4" fill="#A8C6EC"/></svg>';
+  const FIREWORK =
+    '<svg width="22" height="22" viewBox="0 0 24 24"><g stroke="#F2C14E" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5"/></g><circle cx="12" cy="12" r="2.2" fill="#E86A4A"/></svg>';
+  const LANTERN =
+    '<svg width="18" height="22" viewBox="0 0 18 22"><rect x="2" y="3" width="14" height="16" rx="7" fill="#E8862E"/><path d="M4.5 8h9M4.5 14h9" stroke="#B85E14" stroke-width="1.4"/><rect x="6" y="0.8" width="6" height="2.4" rx="1" fill="#8A5A33"/><rect x="6" y="18.8" width="6" height="2.4" rx="1" fill="#8A5A33"/></svg>';
+  const CHITOSE =
+    '<svg width="14" height="26" viewBox="0 0 14 26"><rect x="4" y="1" width="6" height="24" rx="3" fill="#fff"/><rect x="4" y="7" width="6" height="3.4" fill="#C93A3A"/><rect x="4" y="15" width="6" height="3.4" fill="#C93A3A"/></svg>';
+  const LEAF =
+    '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2l2.4 4.8 5.2-1.7-2.1 4.7 3.7 3.7-5.4.4-1.1 5.2L12 14.9l-2.7 4.2-1.1-5.2-5.4-.4 3.7-3.7L4.4 5.1l5.2 1.7z" fill="#E8862E"/><path d="M12 15v6" stroke="#B85E14" stroke-width="1.6"/></svg>';
+  const TEMPLE_BELL =
+    '<svg width="20" height="22" viewBox="0 0 20 22"><rect x="8" y="0.6" width="4" height="3" rx="1" fill="#A87F2D"/><path d="M4 8 Q4 3.6 10 3.6 Q16 3.6 16 8 L16 15 L17.6 18.4 L2.4 18.4 L4 15 Z" fill="#A87F2D"/><circle cx="7" cy="15.6" r="0.9" fill="#8A6520"/><circle cx="13" cy="15.6" r="0.9" fill="#8A6520"/></svg>';
   const HEART_FLOAT =
     '<svg viewBox="0 0 24 24" fill="#E86A8A"><path d="M12 21s-7.5-4.9-9.8-9.2C.6 8.6 2.6 5 6.1 5c2 0 3.4 1.1 4.2 2.3h3.4C14.5 6.1 15.9 5 17.9 5c3.5 0 5.5 3.6 3.9 6.8C19.5 16.1 12 21 12 21z" transform="scale(0.92) translate(1,0)"/></svg>';
 
@@ -61,6 +79,26 @@
           [76, 0.5],
           [72, 0.5],
           [74, 1.4],
+        ],
+      },
+    },
+    {
+      id: "setsubun",
+      name: { ja: "節分", en: "Setsubun" },
+      locales: ["ja"],
+      range: [2, 2, 2, 3],
+      bg: "#F3E5CF",
+      bellStroke: "#1E4A7A",
+      badge: HORNS,
+      badgeStyle: "top:-8px;left:50%;margin-left:-15px;",
+      melody: {
+        tempo: 0.24,
+        pluck: true,
+        notes: [
+          [55, 1],
+          [64, 0.7],
+          [67, 0.7],
+          [64, 1.2],
         ],
       },
     },
@@ -102,6 +140,24 @@
       },
     },
     {
+      id: "whiteday",
+      name: { ja: "ホワイトデー", en: "White Day" },
+      locales: ["ja"],
+      range: [3, 12, 3, 14],
+      bg: "#DCE9F5",
+      bellStroke: "#1E4A7A",
+      badge: WHITE_HEART,
+      badgeStyle: "bottom:-6px;right:-7px;",
+      melody: {
+        tempo: 0.36,
+        notes: [
+          [72, 0.8],
+          [76, 0.8],
+          [79, 1.4],
+        ],
+      },
+    },
+    {
       id: "hina",
       name: { ja: "ひな祭り", en: "Hinamatsuri" },
       locales: ["ja"],
@@ -116,6 +172,26 @@
           [81, 0.5],
           [79, 0.5],
           [81, 1.3],
+        ],
+      },
+    },
+    {
+      id: "stpatricks",
+      name: { ja: "セントパトリックスデー（英語）", en: "St. Patrick's Day" },
+      locales: ["en"],
+      range: [3, 16, 3, 17],
+      bg: "#2E7D4F",
+      badge: SHAMROCK,
+      badgeStyle: "top:-7px;right:-6px;",
+      melody: {
+        tempo: 0.22,
+        notes: [
+          [67, 0.5],
+          [69, 0.5],
+          [71, 0.5],
+          [72, 0.5],
+          [71, 0.5],
+          [69, 1],
         ],
       },
     },
@@ -178,6 +254,25 @@
       },
     },
     {
+      id: "tsuyu",
+      name: { ja: "梅雨", en: "Tsuyu (rainy season)" },
+      locales: ["ja"],
+      range: [6, 1, 6, 30],
+      bg: "#7E93A8",
+      badge: HYDRANGEA,
+      badgeStyle: "top:-6px;right:-5px;",
+      melody: {
+        tempo: 0.3,
+        pluck: true,
+        notes: [
+          [76, 0.6],
+          [72, 0.5],
+          [69, 0.5],
+          [67, 1.1],
+        ],
+      },
+    },
+    {
       id: "tanabata",
       name: { ja: "七夕", en: "Tanabata" },
       locales: ["ja"],
@@ -196,6 +291,43 @@
           [81, 0.5],
           [81, 0.5],
           [79, 1.4],
+        ],
+      },
+    },
+    {
+      id: "july4",
+      name: { ja: "独立記念日（英語）", en: "Independence Day" },
+      locales: ["en"],
+      range: [7, 3, 7, 4],
+      bg: "#1E4A7A",
+      badge: FIREWORK,
+      badgeStyle: "top:-8px;right:-7px;",
+      melody: {
+        tempo: 0.26,
+        bell: true,
+        notes: [
+          [72, 0.5],
+          [76, 0.5],
+          [79, 0.5],
+          [84, 1.3],
+        ],
+      },
+    },
+    {
+      id: "obon",
+      name: { ja: "お盆", en: "Obon" },
+      locales: ["ja"],
+      range: [8, 13, 8, 16],
+      bg: "#2E3A5C",
+      badge: LANTERN,
+      badgeStyle: "bottom:-7px;right:-5px;",
+      melody: {
+        tempo: 0.4,
+        notes: [
+          [62, 1],
+          [65, 1],
+          [69, 1],
+          [65, 1.5],
         ],
       },
     },
@@ -236,6 +368,43 @@
       },
     },
     {
+      id: "shichigosan",
+      name: { ja: "七五三", en: "Shichi-Go-San" },
+      locales: ["ja"],
+      range: [11, 13, 11, 17],
+      bg: "#C73E2C",
+      badge: CHITOSE,
+      badgeStyle: "bottom:-8px;right:-4px;transform:rotate(18deg);",
+      melody: {
+        tempo: 0.26,
+        bell: true,
+        notes: [
+          [72, 0.5],
+          [74, 0.5],
+          [76, 0.5],
+          [79, 1.2],
+        ],
+      },
+    },
+    {
+      id: "thanksgiving",
+      name: { ja: "感謝祭（英語）", en: "Thanksgiving" },
+      locales: ["en"],
+      range: "thanksgiving",
+      bg: "#8A5A33",
+      badge: LEAF,
+      badgeStyle: "bottom:-6px;right:-6px;",
+      melody: {
+        tempo: 0.36,
+        notes: [
+          [65, 0.8],
+          [69, 0.8],
+          [72, 0.8],
+          [69, 1.4],
+        ],
+      },
+    },
+    {
       id: "christmas",
       name: { ja: "クリスマス", en: "Christmas" },
       locales: ["ja", "en"],
@@ -260,6 +429,17 @@
           [76, 1.6],
         ],
       },
+    },
+    {
+      id: "joyanokane",
+      name: { ja: "除夜の鐘", en: "New Year's Eve temple bell" },
+      locales: ["ja"],
+      range: [12, 31, 12, 31],
+      bg: "#33393F",
+      bellStroke: "#C9A227",
+      badge: TEMPLE_BELL,
+      badgeStyle: "bottom:-7px;right:-6px;",
+      melody: { tempo: 0.65, bell: true, notes: [[43, 4]] },
     },
     // Anytime costumes: no calendar date (range: null), so Auto never
     // picks them — they exist to be chosen and kept, which is half the
@@ -390,6 +570,13 @@
     return new Date(year, month - 1, day);
   }
 
+  // Thanksgiving: the fourth Thursday of November (US).
+  function thanksgivingDay(year) {
+    const first = new Date(year, 10, 1);
+    const offset = (4 - first.getDay() + 7) % 7; // days to first Thursday
+    return new Date(year, 10, 1 + offset + 21);
+  }
+
   function matches(season, date) {
     if (!season.range) return false; // Anytime costume: never auto-picked.
     if (season.range === "easter") {
@@ -400,6 +587,14 @@
           86400000,
       );
       return diffDays >= -1 && diffDays <= 1;
+    }
+    if (season.range === "thanksgiving") {
+      const day = thanksgivingDay(date.getFullYear());
+      const diffDays = Math.round(
+        (new Date(date.getFullYear(), date.getMonth(), date.getDate()) - day) /
+          86400000,
+      );
+      return diffDays >= 0 && diffDays <= 1;
     }
     const [sm, sd, em, ed] = season.range;
     const m = date.getMonth() + 1;
@@ -427,6 +622,7 @@
     SEASONS,
     seasonFor,
     seasonById,
+    thanksgivingDay,
     easterSunday,
     heartSvg: HEART_FLOAT,
   };
