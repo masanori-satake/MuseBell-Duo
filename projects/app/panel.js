@@ -32,8 +32,7 @@
       season: "季節プレビュー",
       seasonAuto: "季節のおまかせ（自動）",
       whisper: "ウィスパーモード",
-      whisperEnable: "有効",
-      whisperNow: "今すぐウィスパー",
+      whisperEnable: "時間指定",
       test: "通知テスト",
       note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
       open: "MuseBell-Duo の設定を開く",
@@ -56,8 +55,7 @@
       season: "Season preview",
       seasonAuto: "Follow the seasons",
       whisper: "Whisper mode",
-      whisperEnable: "On",
-      whisperNow: "Whisper now",
+      whisperEnable: "By time",
       test: "Test notification",
       note: "Settings are stored only on this device. Nothing is sent anywhere.",
       open: "Open MuseBell-Duo settings",
@@ -131,6 +129,14 @@
     .whisperRow input[type="time"] { flex: 1; min-width: 0; padding: 4px; border-radius: 6px; border: 1px solid #B9CCE0; background: transparent; color: inherit; font: inherit; }
     .glow { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 60px 18px rgba(232, 106, 74, 0.55); }
     .moon { position: absolute; top: -5px; left: -5px; width: 16px; height: 16px; pointer-events: none; }
+    .wswitch { position: relative; width: 46px; height: 26px; flex: none; cursor: pointer; }
+    .wswitch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .wswitch .track { position: absolute; inset: 0; border-radius: 999px; background: #B9C2CC; transition: background .18s; pointer-events: none; }
+    .wswitch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: left .18s; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+    .wswitch .knob svg { opacity: 0; transition: opacity .18s; }
+    .wswitch input:checked ~ .track { background: #1E4A7A; }
+    .wswitch input:checked ~ .knob { left: 23px; }
+    .wswitch input:checked ~ .knob svg { opacity: 1; }
     .glow.go { animation: mbGlow 2.4s ease-in-out 3; }
     @keyframes mbGlow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
     .inline { display: flex; align-items: center; gap: 6px; }
@@ -263,11 +269,17 @@
   body.appendChild(wpSub);
   const wpNowRow = document.createElement("div");
   wpNowRow.className = "whisperRow";
+  const wpSwitchWrap = document.createElement("label");
+  wpSwitchWrap.className = "wswitch";
   const wpSwitch = document.createElement("input");
   wpSwitch.type = "checkbox";
-  const wpNowLabel = document.createElement("span");
-  wpNowLabel.textContent = L.whisperNow;
-  wpNowRow.append(wpSwitch, wpNowLabel);
+  const wpTrack = document.createElement("span");
+  wpTrack.className = "track";
+  const wpKnob = document.createElement("span");
+  wpKnob.className = "knob";
+  wpKnob.innerHTML = MOON_SVG_SM;
+  wpSwitchWrap.append(wpSwitch, wpTrack, wpKnob);
+  wpNowRow.appendChild(wpSwitchWrap);
   body.appendChild(wpNowRow);
   const wpRow = document.createElement("div");
   wpRow.className = "whisperRow";
@@ -304,6 +316,8 @@
   fab.setAttribute("aria-label", L.open);
   fabWrap.appendChild(fab);
 
+  const MOON_SVG_SM =
+    '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#1E4A7A"/></svg>';
   const MOON_SVG =
     '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#F2C14E"/></svg>';
 
