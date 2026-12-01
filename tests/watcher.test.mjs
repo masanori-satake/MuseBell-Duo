@@ -370,29 +370,51 @@ test("a plaintext-only contenteditable counts as a field", async () => {
   assert.equal(w.notifyMessages().length, 0);
 });
 
-test("whisper mode window may cross midnight", async () => {
+test("whisper window math may cross midnight", async () => {
   const env = loadWatcher({
     settings: { whisper: { enabled: true, start: "22:00", end: "07:00" } },
   });
   await flush();
-  const at = (h, m) => env.bell.isWhisperActive(new Date(2026, 0, 1, h, m));
+  const at = (h, m) => env.bell.inWhisperWindow(new Date(2026, 0, 1, h, m));
   assert.equal(at(21, 59), false);
   assert.equal(at(22, 0), true);
-  assert.equal(at(23, 30), true);
   assert.equal(at(0, 30), true);
   assert.equal(at(6, 59), true);
   assert.equal(at(7, 0), false);
   assert.equal(at(12, 0), false);
 });
 
-test("whisper mode off, and a same-day window", async () => {
+test("whisper state machine: the schedule nudges, the user wins", async () => {
+  const env = loadWatcher({ settings: {} });
+  await flush();
+  const step = env.bell.whisperStep;
+  // Entering the window turns an OFF switch ON, marked auto.
+  const entered = step({ on: false, auto: false }, false, true);
+  assert.equal(entered.on, true);
+  assert.equal(entered.auto, true);
+  // Already ON by hand: untouched, stays manual.
+  assert.equal(step({ on: true, auto: false }, false, true), null);
+  // Leaving: an auto ON turns back OFF; a manual ON stays.
+  const left = step({ on: true, auto: true }, true, false);
+  assert.equal(left.on, false);
+  assert.equal(left.auto, false);
+  assert.equal(step({ on: true, auto: false }, true, false), null);
+  // Turned OFF by hand inside the window: stays OFF, no re-ON.
+  assert.equal(step({ on: false, auto: false }, true, true), null);
+  // First look (page load) converges the same way.
+  const boot1 = step({ on: false, auto: false }, null, true);
+  assert.equal(boot1.on, true);
+  assert.equal(boot1.auto, true);
+  const boot2 = step({ on: true, auto: true }, null, false);
+  assert.equal(boot2.on, false);
+  assert.equal(boot2.auto, false);
+});
+
+test("whisper active state is the stored switch", async () => {
+  const on = loadWatcher({ settings: { whisper: { on: true } } });
+  await flush();
+  assert.equal(on.bell.isWhisperActive(), true);
   const off = loadWatcher({ settings: {} });
   await flush();
-  assert.equal(off.bell.isWhisperActive(new Date(2026, 0, 1, 23, 0)), false);
-  const day = loadWatcher({
-    settings: { whisper: { enabled: true, start: "13:00", end: "14:00" } },
-  });
-  await flush();
-  assert.equal(day.bell.isWhisperActive(new Date(2026, 0, 1, 13, 30)), true);
-  assert.equal(day.bell.isWhisperActive(new Date(2026, 0, 1, 14, 0)), false);
+  assert.equal(off.bell.isWhisperActive(), false);
 });

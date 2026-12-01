@@ -33,6 +33,7 @@
       seasonAuto: "季節のおまかせ（自動）",
       whisper: "ウィスパーモード",
       whisperEnable: "有効",
+      whisperNow: "今すぐウィスパー",
       test: "通知テスト",
       note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
       open: "MuseBell-Duo の設定を開く",
@@ -56,6 +57,7 @@
       seasonAuto: "Follow the seasons",
       whisper: "Whisper mode",
       whisperEnable: "On",
+      whisperNow: "Whisper now",
       test: "Test notification",
       note: "Settings are stored only on this device. Nothing is sent anywhere.",
       open: "Open MuseBell-Duo settings",
@@ -128,6 +130,7 @@
     .whisperRow { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
     .whisperRow input[type="time"] { flex: 1; min-width: 0; padding: 4px; border-radius: 6px; border: 1px solid #B9CCE0; background: transparent; color: inherit; font: inherit; }
     .glow { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 60px 18px rgba(232, 106, 74, 0.55); }
+    .moon { position: absolute; top: -5px; left: -5px; width: 16px; height: 16px; pointer-events: none; }
     .glow.go { animation: mbGlow 2.4s ease-in-out 3; }
     @keyframes mbGlow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
     .inline { display: flex; align-items: center; gap: 6px; }
@@ -258,6 +261,14 @@
   wpSub.className = "sub";
   wpSub.textContent = L.whisper;
   body.appendChild(wpSub);
+  const wpNowRow = document.createElement("div");
+  wpNowRow.className = "whisperRow";
+  const wpSwitch = document.createElement("input");
+  wpSwitch.type = "checkbox";
+  const wpNowLabel = document.createElement("span");
+  wpNowLabel.textContent = L.whisperNow;
+  wpNowRow.append(wpSwitch, wpNowLabel);
+  body.appendChild(wpNowRow);
   const wpRow = document.createElement("div");
   wpRow.className = "whisperRow";
   const wpCheck = document.createElement("input");
@@ -293,11 +304,16 @@
   fab.setAttribute("aria-label", L.open);
   fabWrap.appendChild(fab);
 
+  const MOON_SVG =
+    '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#F2C14E"/></svg>';
+
   const BELL_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="STROKE" stroke-width="1.8" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/>' +
     '<path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
+
+  let whisperOn = false;
 
   // Dress the button for a season: background colour, an optional badge
   // (Santa hat, carp streamer, rabbit ears...), or a pumpkin face in
@@ -332,9 +348,14 @@
     if (season && season.heart && bell.seasons) {
       html += '<span class="heart">' + bell.seasons.heartSvg + "</span>";
     }
+    if (whisperOn) html += '<span class="moon">' + MOON_SVG + "</span>";
     fab.innerHTML = html;
   }
   window.addEventListener("musebell:season", (e) => applySeason(e.detail.id));
+  window.addEventListener("musebell:whisper", (e) => {
+    whisperOn = !!(e.detail && e.detail.on);
+    applySeason(currentSeasonDef ? currentSeasonDef.id : null);
+  });
   window.addEventListener("musebell:rang", (e) => {
     if (e.detail && e.detail.whisper) {
       glow.classList.remove("go");
@@ -369,6 +390,7 @@
       ? s.enterGuard
       : "off";
     snSelect.value = s.seasonPreview || "auto";
+    wpSwitch.checked = !!(s.whisper && s.whisper.on);
     wpCheck.checked = !!(s.whisper && s.whisper.enabled);
     wpStart.value = (s.whisper && s.whisper.start) || "22:00";
     wpEnd.value = (s.whisper && s.whisper.end) || "07:00";
@@ -391,6 +413,13 @@
       enterGuard: skSelect.value,
       seasonPreview: snSelect.value,
       whisper: {
+        on: wpSwitch.checked,
+        // A manual flip of the switch clears the schedule's claim;
+        // leaving the switch alone preserves it.
+        auto:
+          wpSwitch.checked === !!(base.whisper && base.whisper.on)
+            ? !!(base.whisper && base.whisper.auto)
+            : false,
         enabled: wpCheck.checked,
         start: wpStart.value || base.whisper.start,
         end: wpEnd.value || base.whisper.end,
@@ -415,6 +444,7 @@
     dlSelect,
     skSelect,
     snSelect,
+    wpSwitch,
     wpCheck,
     wpStart,
     wpEnd,

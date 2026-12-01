@@ -17,9 +17,18 @@
     delivery: "both", // 'sound' | 'toast' | 'both'
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
     seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
-    // Whisper mode: in these hours the ring is softer and the
-    // panel answers with light (an edge glow) instead.
-    whisper: { enabled: false, start: "22:00", end: "07:00" },
+    // Whisper mode: while on, the ring is softer and the panel
+    // answers with light (an edge glow) instead. `on` is the state
+    // (a switch the user flips anytime); the schedule (enabled +
+    // start/end) only nudges the switch at the window boundaries,
+    // and `auto` remembers that the schedule was the one who did it.
+    whisper: {
+      enabled: false,
+      start: "22:00",
+      end: "07:00",
+      on: false,
+      auto: false,
+    },
   };
 
   const STRINGS = {
@@ -59,10 +68,13 @@
       enabled: !!raw.enabled,
       start: ok(raw.start) || d.start,
       end: ok(raw.end) || d.end,
+      on: !!raw.on,
+      auto: !!raw.auto,
     };
   }
 
-  function isWhisperActive(date = new Date()) {
+  // The schedule window alone (22:00 -> 07:00 may cross midnight).
+  function inWhisperWindow(date = new Date()) {
     const w = settings.whisper;
     if (!w || !w.enabled) return false;
     const toMin = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
@@ -70,8 +82,49 @@
     const start = toMin(w.start);
     const end = toMin(w.end);
     if (start === end) return false;
-    // The window may cross midnight (22:00 -> 07:00).
     return start < end ? now >= start && now < end : now >= start || now < end;
+  }
+
+  // The state machine the user settled: the switch is the state, and
+  // the schedule nudges it only at the window boundaries. Entering
+  // the window turns an OFF switch ON (marked auto); leaving turns it
+  // back OFF only if the schedule was the one who turned it on. A
+  // manual flip in between clears the mark, so the user's will wins
+  // for the rest of the window. Returns the next { on, auto } or null.
+  function whisperStep(state, wasIn, isIn) {
+    if (wasIn === null || wasIn !== isIn) {
+      if (isIn && !state.on) return { on: true, auto: true };
+      if (!isIn && state.on && state.auto) return { on: false, auto: false };
+    }
+    return null;
+  }
+
+  let whisperWasIn = null;
+  let whisperAnnounced = null;
+  function refreshWhisper() {
+    if (!settingsLoaded) return;
+    const isIn = inWhisperWindow();
+    const step = whisperStep(settings.whisper, whisperWasIn, isIn);
+    whisperWasIn = isIn;
+    if (step) {
+      settings = { ...settings, whisper: { ...settings.whisper, ...step } };
+      try {
+        chrome.storage.local.set({ [STORAGE_KEY]: settings });
+      } catch {
+        // Orphaned watcher after an extension reload: stay quiet.
+      }
+    }
+    const on = !!settings.whisper.on;
+    if (whisperAnnounced !== on) {
+      whisperAnnounced = on;
+      window.dispatchEvent(
+        new CustomEvent("musebell:whisper", { detail: { on } }),
+      );
+    }
+  }
+
+  function isWhisperActive() {
+    return !!(settings.whisper && settings.whisper.on);
   }
 
   function mergeSettings(raw) {
@@ -99,9 +152,11 @@
     };
   }
 
+  let settingsLoaded = false;
   const settingsReady = new Promise((resolve) => {
     chrome.storage.local.get(STORAGE_KEY, (items) => {
       settings = mergeSettings(items ? items[STORAGE_KEY] : undefined);
+      settingsLoaded = true;
       resolve(settings);
     });
   });
@@ -110,6 +165,7 @@
     if (area === "local" && changes[STORAGE_KEY]) {
       settings = mergeSettings(changes[STORAGE_KEY].newValue);
       refreshSeason();
+      refreshWhisper();
     }
   });
 
@@ -323,7 +379,9 @@
       return season ? season.id : null;
     },
     seasons: globalThis.MuseBellSeasons || null,
-    isWhisperActive: (d) => isWhisperActive(d),
+    isWhisperActive: () => isWhisperActive(),
+    inWhisperWindow: (d) => inWhisperWindow(d),
+    whisperStep: (s, wasIn, isIn) => whisperStep(s, wasIn, isIn),
     storageKey: STORAGE_KEY,
     defaults: DEFAULT_SETTINGS,
     strings: t,
@@ -624,6 +682,7 @@
 
   function sweep() {
     refreshSeason();
+    refreshWhisper();
     // Completion: busy -> idle after at least the threshold.
     const busy = isBusy();
     const now = Date.now();
