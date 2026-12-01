@@ -261,6 +261,114 @@
         ],
       },
     },
+    // Anytime costumes: no calendar date (range: null), so Auto never
+    // picks them — they exist to be chosen and kept, which is half the
+    // fun. Available in both languages, so the catalogue feels just as
+    // rich either way.
+    {
+      id: "birthday",
+      name: { ja: "誕生日", en: "Birthday" },
+      locales: ["ja", "en"],
+      range: null,
+      bg: "#D9718F",
+      badge:
+        '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M11 3 L18 20 Q11 23 4 20 Z" fill="#E86A8A"/><path d="M7.5 12 L16 10.5 L17 14 L8.5 15.5 Z" fill="#F2C14E"/><circle cx="11" cy="3" r="3" fill="#7FB2E0"/></svg>',
+      badgeStyle: "top:-12px;right:-6px;transform:rotate(10deg);",
+      melody: {
+        tempo: 0.32,
+        notes: [
+          [67, 0.75],
+          [67, 0.25],
+          [69, 1],
+          [67, 1],
+          [72, 1],
+          [71, 1.6],
+        ],
+      },
+    },
+    {
+      id: "cat",
+      name: { ja: "ねこ", en: "Cat" },
+      locales: ["ja", "en"],
+      range: null,
+      bg: "#6E6E82",
+      badge:
+        '<svg width="30" height="14" viewBox="0 0 30 14"><path d="M2 13 L4 2 L12 8 L13 13 Z" fill="#55556A"/><path d="M28 13 L26 2 L18 8 L17 13 Z" fill="#55556A"/><path d="M5 10 L6 5 L9.5 8 Z" fill="#EFA8B8"/><path d="M25 10 L24 5 L20.5 8 Z" fill="#EFA8B8"/></svg>',
+      badgeStyle: "top:-8px;left:50%;margin-left:-15px;",
+      melody: {
+        tempo: 0.3,
+        notes: [
+          [76, 0.35],
+          [72, 0.6],
+          [76, 0.35],
+          [79, 0.9],
+        ],
+      },
+    },
+    {
+      id: "crown",
+      name: { ja: "王冠", en: "Crown" },
+      locales: ["ja", "en"],
+      range: null,
+      bg: "#5B4A8A",
+      badge:
+        '<svg width="26" height="18" viewBox="0 0 26 18"><path d="M2 15 L3 5 L8.5 10 L13 3 L17.5 10 L23 5 L24 15 Z" fill="#F2C14E"/><circle cx="13" cy="12.5" r="1.8" fill="#C24E6D"/><circle cx="5.5" cy="12.5" r="1.3" fill="#4E7FC4"/><circle cx="20.5" cy="12.5" r="1.3" fill="#4E7FC4"/></svg>',
+      badgeStyle: "top:-11px;left:50%;margin-left:-13px;",
+      melody: {
+        tempo: 0.28,
+        bell: true,
+        notes: [
+          [72, 0.3],
+          [76, 0.3],
+          [79, 0.3],
+          [84, 1.2],
+        ],
+      },
+    },
+    {
+      id: "snow",
+      name: { ja: "雪", en: "Snow" },
+      locales: ["ja", "en"],
+      range: null,
+      bg: "#7FA8D0",
+      badge:
+        '<svg width="20" height="20" viewBox="0 0 24 24" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 2 V22 M4 6 L20 18 M20 6 L4 18 M12 2 l-2.5 2.5 M12 2 l2.5 2.5 M12 22 l-2.5 -2.5 M12 22 l2.5 -2.5"/></svg>',
+      badgeStyle: "top:-7px;right:-6px;",
+      melody: {
+        tempo: 0.34,
+        bell: true,
+        notes: [
+          [88, 0.4],
+          [84, 0.4],
+          [81, 0.4],
+          [79, 1.2],
+        ],
+      },
+    },
+    {
+      id: "rainbow",
+      name: { ja: "虹", en: "Rainbow" },
+      locales: ["ja", "en"],
+      range: null,
+      bg: "#4E7FC4",
+      badge:
+        '<svg width="26" height="16" viewBox="0 0 26 16"><path d="M3 15 A10 10 0 0 1 23 15" fill="none" stroke="#E86A6A" stroke-width="3"/><path d="M6.5 15 A6.5 6.5 0 0 1 19.5 15" fill="none" stroke="#F2C14E" stroke-width="3"/><path d="M10 15 A3 3 0 0 1 16 15" fill="none" stroke="#5FA86A" stroke-width="3"/></svg>',
+      badgeStyle: "top:-9px;left:50%;margin-left:-13px;",
+      melody: {
+        tempo: 0.26,
+        bell: true,
+        notes: [
+          [72, 0.25],
+          [74, 0.25],
+          [76, 0.25],
+          [77, 0.25],
+          [79, 0.25],
+          [81, 0.25],
+          [83, 0.25],
+          [84, 1],
+        ],
+      },
+    },
   ];
 
   // Easter Sunday by the Gregorian computus.
@@ -283,6 +391,7 @@
   }
 
   function matches(season, date) {
+    if (!season.range) return false; // Anytime costume: never auto-picked.
     if (season.range === "easter") {
       const sunday = easterSunday(date.getFullYear());
       const diffDays = Math.round(

@@ -12,7 +12,7 @@ const source = readFileSync(
 const sandbox = {};
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
-const { seasonFor, easterSunday } = sandbox.MuseBellSeasons;
+const { seasonFor, seasonById, easterSunday } = sandbox.MuseBellSeasons;
 
 function id(y, m, d, lang) {
   const s = seasonFor(new Date(y, m - 1, d), lang);
@@ -70,4 +70,17 @@ test("english set: new year and easter", () => {
   assert.equal(id(2026, 4, 6, "en"), "easter"); // Easter Monday
   assert.equal(id(2026, 4, 7, "en"), null);
   assert.equal(id(2026, 4, 5, "ja"), "sakura"); // JA follows its own set
+});
+
+test("anytime costumes are never auto-picked, but can be pinned", () => {
+  for (const pin of ["birthday", "cat", "crown", "snow", "rainbow"]) {
+    assert.equal(seasonById(pin).id, pin);
+    // No date in the year resolves to a pin-only costume via Auto.
+    for (let m = 1; m <= 12; m++) {
+      const s = seasonFor(new Date(2026, m - 1, 15), "ja");
+      assert.notEqual(s ? s.id : null, pin);
+      const sEn = seasonFor(new Date(2026, m - 1, 15), "en");
+      assert.notEqual(sEn ? sEn.id : null, pin);
+    }
+  }
 });
