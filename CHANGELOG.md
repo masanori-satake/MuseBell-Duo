@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.0.1] - 2026-12-02
+
+### English
+
+- Fixed background-chat detection: the chat list's unread dot is now an aria-hidden span with a data-testid and no label, so the label-based count read 0 forever and the bell never rang for other chats. The watcher now counts the dots themselves (labelled badges remain as a fallback). Found by a real-machine check.
+
+### 日本語
+
+- 別チャットの検知を修正した。チャット一覧の未読ドットは aria-hidden な span（data-testid 付き、ラベルなし）になっており、ラベル頼みの数え方では永遠に0で、別チャットでは鳴らなくなっていた。ドット自体を数える方式に変えた（ラベル付きバッジは予備として残す）。実機確認で発見。
+
 ## [1.0.0] - 2026-12-01
 
 ### English
