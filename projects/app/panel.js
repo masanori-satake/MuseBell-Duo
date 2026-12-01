@@ -17,8 +17,8 @@
     ja: {
       title: "MuseBell-Duo 設定",
       approval: "承認・入力が必要になったら知らせる",
-      completion: "長い応答が終わったら知らせる",
-      sidechat: "別のチャットに結果が届いたら知らせる",
+      completion: "長い待機がおわったら知らせる",
+      sidechat: "別のチャットに投稿が届いたら知らせる",
       threshold: "完了通知の閾値（ぐるぐるが続いた時間）",
       minutes: "分以上",
       delivery: "通知方法",
@@ -40,8 +40,8 @@
     en: {
       title: "MuseBell-Duo settings",
       approval: "Notify when approval / input is needed",
-      completion: "Notify when a long reply finishes",
-      sidechat: "Notify when a background chat gets a result",
+      completion: "Notify when a long wait ends",
+      sidechat: "Notify when a post arrives in another chat",
       threshold: "Completion threshold (busy time)",
       minutes: "min or more",
       delivery: "Delivery",
