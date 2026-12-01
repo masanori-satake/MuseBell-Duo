@@ -17,11 +17,13 @@
     ja: {
       title: "MuseBell-Duo 設定",
       approval: "承認・入力が必要になったら知らせる",
-      completion: "長い応答が終わったら知らせる",
-      sidechat: "別のチャットに結果が届いたら知らせる",
-      threshold: "完了通知の閾値（ぐるぐるが続いた時間）",
+      completion: "長い待機がおわったら知らせる",
+      sidechat: "別のチャットに投稿が届いたら知らせる",
+      threshold: "待機の閾値（1〜120）",
       minutes: "分以上",
       delivery: "通知方法",
+      ringCount: "鳴動回数",
+      ringOptions: ["1回", "2回", "3回"],
       sendKey: "送信キー",
       skOff: "Enter（通常）",
       skCtrl: "Ctrl+Enter",
@@ -29,6 +31,10 @@
       both: "音とメッセージ",
       sound: "音のみ",
       toast: "メッセージのみ",
+      season: "季節プレビュー",
+      seasonAuto: "季節のおまかせ（自動）",
+      whisper: "ウィスパーモード",
+      whisperEnable: "時間指定",
       test: "通知テスト",
       note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
       open: "MuseBell-Duo の設定を開く",
@@ -36,11 +42,13 @@
     en: {
       title: "MuseBell-Duo settings",
       approval: "Notify when approval / input is needed",
-      completion: "Notify when a long reply finishes",
-      sidechat: "Notify when a background chat gets a result",
-      threshold: "Completion threshold (busy time)",
+      completion: "Notify when a long wait ends",
+      sidechat: "Notify when a post arrives in another chat",
+      threshold: "Wait threshold (1–120)",
       minutes: "min or more",
       delivery: "Delivery",
+      ringCount: "Rings",
+      ringOptions: ["Once", "Twice", "3 times"],
       sendKey: "Send key",
       skOff: "Enter (default)",
       skCtrl: "Ctrl+Enter",
@@ -48,12 +56,20 @@
       both: "Sound and notification",
       sound: "Sound only",
       toast: "Notification only",
+      season: "Season preview",
+      seasonAuto: "Follow the seasons",
+      whisper: "Whisper mode",
+      whisperEnable: "By time",
       test: "Test notification",
       note: "Settings are stored only on this device. Nothing is sent anywhere.",
       open: "Open MuseBell-Duo settings",
     },
   }[lang];
 
+  const MOON_SVG_SM =
+    '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#1E4A7A"/></svg>';
+  const MOON_SVG =
+    '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#F2C14E"/></svg>';
   const host = document.createElement("div");
   host.id = "musebell-duo-root";
   const shadow = host.attachShadow({ mode: "closed" });
@@ -88,6 +104,19 @@
       0%, 100% { opacity: 1; }
       50% { opacity: 0.3; }
     }
+    .fab .badge {
+      position: absolute; pointer-events: none; line-height: 0;
+    }
+    .fab .heart {
+      position: absolute; left: 50%; top: -4px; width: 16px; height: 16px;
+      margin-left: -8px; opacity: 0; pointer-events: none; line-height: 0;
+    }
+    .fab .heart.go { animation: mb-heart-float 1.4s ease-out forwards; }
+    @keyframes mb-heart-float {
+      0% { opacity: 0; transform: translateY(0) scale(.6); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-34px) scale(1.15); }
+    }
     .fabWrap { position: relative; margin-left: auto; width: 46px; }
     .panel {
       display: none; width: 300px; margin-bottom: 10px; background: #fff;
@@ -100,10 +129,26 @@
       font-size: 14px; font-weight: 600; letter-spacing: .02em;
     }
     .body { padding: 12px 14px 14px; font-size: 13px; }
+    .cols { display: flex; gap: 8px; }
+    .cols > div { flex: 1; min-width: 0; }
     .row { display: flex; align-items: flex-start; gap: 8px; margin: 9px 0; }
     .row input[type="checkbox"] { margin-top: 2px; accent-color: #1E4A7A; }
     .row label { line-height: 1.45; cursor: pointer; }
     .sub { margin: 12px 0 4px; font-weight: 600; }
+    .whisperRow { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
+    .whisperRow input[type="time"] { flex: 1; min-width: 0; padding: 4px; border-radius: 6px; border: 1px solid #B9CCE0; background: transparent; color: inherit; font: inherit; }
+    .glow { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 60px 18px rgba(232, 106, 74, 0.55); }
+    .moon { position: absolute; top: -5px; left: -5px; width: 16px; height: 16px; pointer-events: none; }
+    .wswitch { position: relative; width: 46px; height: 26px; flex: none; cursor: pointer; }
+    .wswitch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .wswitch .track { position: absolute; inset: 0; border-radius: 999px; background: #B9C2CC; transition: background .18s; pointer-events: none; }
+    .wswitch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: left .18s; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+    .wswitch .knob svg { opacity: 0; transition: opacity .18s; }
+    .wswitch input:checked ~ .track { background: #1E4A7A; }
+    .wswitch input:checked ~ .knob { left: 23px; }
+    .wswitch input:checked ~ .knob svg { opacity: 1; }
+    .glow.go { animation: mbGlow 2.4s ease-in-out 3; }
+    @keyframes mbGlow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
     .inline { display: flex; align-items: center; gap: 6px; }
     input[type="number"] {
       width: 64px; padding: 5px 7px; font-size: 13px;
@@ -175,10 +220,12 @@
   thRow.appendChild(thUnit);
   body.appendChild(thRow);
 
+  const dlRow = document.createElement("div");
+  dlRow.className = "cols";
+  const dlCol = document.createElement("div");
   const dlSub = document.createElement("div");
   dlSub.className = "sub";
   dlSub.textContent = L.delivery;
-  body.appendChild(dlSub);
   const dlSelect = document.createElement("select");
   [
     ["both", L.both],
@@ -190,7 +237,21 @@
     opt.textContent = text;
     dlSelect.appendChild(opt);
   });
-  body.appendChild(dlSelect);
+  dlCol.append(dlSub, dlSelect);
+  const rcCol = document.createElement("div");
+  const rcSub = document.createElement("div");
+  rcSub.className = "sub";
+  rcSub.textContent = L.ringCount;
+  const rcSelect = document.createElement("select");
+  L.ringOptions.forEach((text, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i + 1);
+    opt.textContent = text;
+    rcSelect.appendChild(opt);
+  });
+  rcCol.append(rcSub, rcSelect);
+  dlRow.append(dlCol, rcCol);
+  body.appendChild(dlRow);
 
   const skSub = document.createElement("div");
   skSub.className = "sub";
@@ -208,6 +269,58 @@
     skSelect.appendChild(opt);
   });
   body.appendChild(skSelect);
+
+  const snSub = document.createElement("div");
+  snSub.className = "sub";
+  snSub.textContent = L.season;
+  body.appendChild(snSub);
+  const snSelect = document.createElement("select");
+  const autoOpt = document.createElement("option");
+  autoOpt.value = "auto";
+  autoOpt.textContent = L.seasonAuto;
+  snSelect.appendChild(autoOpt);
+  if (bell.seasons) {
+    bell.seasons.SEASONS.forEach((season) => {
+      const opt = document.createElement("option");
+      opt.value = season.id;
+      opt.textContent = season.name[lang];
+      snSelect.appendChild(opt);
+    });
+  }
+  body.appendChild(snSelect);
+
+  const wpSub = document.createElement("div");
+  wpSub.className = "sub";
+  wpSub.textContent = L.whisper;
+  body.appendChild(wpSub);
+  const wpNowRow = document.createElement("div");
+  wpNowRow.className = "whisperRow";
+  const wpSwitchWrap = document.createElement("label");
+  wpSwitchWrap.className = "wswitch";
+  const wpSwitch = document.createElement("input");
+  wpSwitch.type = "checkbox";
+  const wpTrack = document.createElement("span");
+  wpTrack.className = "track";
+  const wpKnob = document.createElement("span");
+  wpKnob.className = "knob";
+  wpKnob.innerHTML = MOON_SVG_SM;
+  wpSwitchWrap.append(wpSwitch, wpTrack, wpKnob);
+  wpNowRow.appendChild(wpSwitchWrap);
+  body.appendChild(wpNowRow);
+  const wpRow = document.createElement("div");
+  wpRow.className = "whisperRow";
+  const wpCheck = document.createElement("input");
+  wpCheck.type = "checkbox";
+  const wpCheckLabel = document.createElement("span");
+  wpCheckLabel.textContent = L.whisperEnable;
+  const wpStart = document.createElement("input");
+  wpStart.type = "time";
+  const wpSep = document.createElement("span");
+  wpSep.textContent = "\u2013";
+  const wpEnd = document.createElement("input");
+  wpEnd.type = "time";
+  wpRow.append(wpCheck, wpCheckLabel, wpStart, wpSep, wpEnd);
+  body.appendChild(wpRow);
 
   const testBtn = document.createElement("button");
   testBtn.className = "test";
@@ -227,16 +340,77 @@
   fab.type = "button";
   fab.title = L.open;
   fab.setAttribute("aria-label", L.open);
-  fab.innerHTML =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" ' +
+  fabWrap.appendChild(fab);
+
+  const BELL_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="STROKE" stroke-width="1.8" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/>' +
-    '<path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>' +
-    '<span class="dot"></span>';
-  fabWrap.appendChild(fab);
+    '<path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
+
+  let whisperOn = false;
+
+  // Dress the button for a season: background colour, an optional badge
+  // (Santa hat, carp streamer, rabbit ears...), or a pumpkin face in
+  // place of the bell glyph. The state dot is rebuilt each time; its
+  // look comes from the fab's armed/attention classes, which survive.
+  let currentSeasonDef = null;
+  function applySeason(id) {
+    const season = id && bell.seasons ? bell.seasons.seasonById(id) : null;
+    currentSeasonDef = season;
+    fab.style.background = season ? season.bg : "";
+    let html = "";
+    if (season && season.face) {
+      html +=
+        '<span class="badge" style="top:12px;left:50%;margin-left:-15px;">' +
+        season.face +
+        "</span>";
+    } else {
+      html += BELL_SVG.replace(
+        "STROKE",
+        season && season.bellStroke ? season.bellStroke : "#fff",
+      );
+    }
+    html += '<span class="dot"></span>';
+    if (season && season.badge) {
+      html +=
+        '<span class="badge" style="' +
+        season.badgeStyle +
+        '">' +
+        season.badge +
+        "</span>";
+    }
+    if (season && season.heart && bell.seasons) {
+      html += '<span class="heart">' + bell.seasons.heartSvg + "</span>";
+    }
+    if (whisperOn) html += '<span class="moon">' + MOON_SVG + "</span>";
+    fab.innerHTML = html;
+  }
+  window.addEventListener("musebell:season", (e) => applySeason(e.detail.id));
+  window.addEventListener("musebell:whisper", (e) => {
+    whisperOn = !!(e.detail && e.detail.on);
+    applySeason(currentSeasonDef ? currentSeasonDef.id : null);
+  });
+  window.addEventListener("musebell:rang", (e) => {
+    if (e.detail && e.detail.whisper) {
+      glow.classList.remove("go");
+      void glow.offsetWidth;
+      glow.classList.add("go");
+    }
+    if (!currentSeasonDef || !currentSeasonDef.heart) return;
+    const heart = fab.querySelector(".heart");
+    if (!heart) return;
+    heart.classList.remove("go");
+    void heart.offsetWidth;
+    heart.classList.add("go");
+  });
+
+  const glow = document.createElement("div");
+  glow.className = "glow";
 
   wrap.appendChild(panel);
   wrap.appendChild(fabWrap);
+  wrap.appendChild(glow);
   shadow.appendChild(style);
   shadow.appendChild(wrap);
   document.documentElement.appendChild(host);
@@ -247,9 +421,15 @@
     evSidechat.input.checked = !!s.events.sidechat;
     thInput.value = String(s.thresholdMinutes);
     dlSelect.value = s.delivery;
+    rcSelect.value = String(s.ringCount || 1);
     skSelect.value = ["off", "ctrl", "alt"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
+    snSelect.value = s.seasonPreview || "auto";
+    wpSwitch.checked = !!(s.whisper && s.whisper.on);
+    wpCheck.checked = !!(s.whisper && s.whisper.enabled);
+    wpStart.value = (s.whisper && s.whisper.start) || "22:00";
+    wpEnd.value = (s.whisper && s.whisper.end) || "07:00";
   }
 
   function currentFromUi() {
@@ -266,7 +446,21 @@
           ? minutes
           : base.thresholdMinutes,
       delivery: dlSelect.value,
+      ringCount: Number(rcSelect.value) || 1,
       enterGuard: skSelect.value,
+      seasonPreview: snSelect.value,
+      whisper: {
+        on: wpSwitch.checked,
+        // A manual flip of the switch clears the schedule's claim;
+        // leaving the switch alone preserves it.
+        auto:
+          wpSwitch.checked === !!(base.whisper && base.whisper.on)
+            ? !!(base.whisper && base.whisper.auto)
+            : false,
+        enabled: wpCheck.checked,
+        start: wpStart.value || base.whisper.start,
+        end: wpEnd.value || base.whisper.end,
+      },
     };
   }
 
@@ -285,7 +479,13 @@
     evSidechat.input,
     thInput,
     dlSelect,
+    rcSelect,
     skSelect,
+    snSelect,
+    wpSwitch,
+    wpCheck,
+    wpStart,
+    wpEnd,
   ].forEach((el) => {
     el.addEventListener("change", save);
   });
@@ -293,6 +493,22 @@
   fab.addEventListener("click", () => {
     panel.classList.toggle("open");
     if (panel.classList.contains("open")) render(bell.getSettings());
+  });
+
+  // Light dismiss: clicking anywhere outside the extension's own
+  // surface closes the panel. Clicks inside the (closed) shadow
+  // tree retarget to the host element, so they count as inside.
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!panel.classList.contains("open")) return;
+      if (e.target === host) return;
+      panel.classList.remove("open");
+    },
+    true,
+  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") panel.classList.remove("open");
   });
 
   function applyAttention(active) {
@@ -309,7 +525,10 @@
   window.addEventListener("musebell:armed", (e) => applyArmed(e.detail.active));
   applyArmed(bell.isArmed());
 
-  bell.ready.then(() => render(bell.getSettings()));
+  bell.ready.then(() => {
+    render(bell.getSettings());
+    applySeason(bell.getSeasonId());
+  });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[bell.storageKey])
       render(bell.getSettings());

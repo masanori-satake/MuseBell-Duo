@@ -145,7 +145,7 @@ class El extends ElementStub {
   }
 }
 
-function loadWatcher({ settings } = {}) {
+function loadWatcher({ settings, timers, audioPeaks } = {}) {
   const root = new El("html");
   const body = root.appendChild(new El("body"));
   const messages = [];
@@ -163,12 +163,54 @@ function loadWatcher({ settings } = {}) {
       events.push(e);
       return true;
     },
-    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    setTimeout: (fn, ms) => {
+      if (timers) {
+        timers.push({ fn, ms });
+        return timers.length;
+      }
+      return setTimeout(fn, ms);
+    },
+    clearTimeout: (id) => {
+      if (timers && timers[id - 1]) timers[id - 1].fn = () => {};
+    },
     setInterval: (fn) => {
       intervalCallback = fn;
       return 1;
     },
   };
+  if (audioPeaks) {
+    windowStub.AudioContext = class {
+      constructor() {
+        this.state = "running";
+        this.currentTime = 0;
+        this.destination = {};
+      }
+      resume() {
+        return Promise.resolve();
+      }
+      createOscillator() {
+        return {
+          type: "",
+          frequency: { value: 0 },
+          connect: (n) => n,
+          start() {},
+          stop() {},
+        };
+      }
+      createGain() {
+        return {
+          gain: {
+            value: 0,
+            setValueAtTime() {},
+            exponentialRampToValueAtTime(v) {
+              audioPeaks.push(v);
+            },
+          },
+          connect: (n) => n,
+        };
+      }
+    };
+  }
   const chromeStub = {
     storage: {
       local: {
@@ -205,6 +247,8 @@ function loadWatcher({ settings } = {}) {
     MutationObserver: MutationObserverStub,
     getComputedStyle: () => ({ display: "block", visibility: "visible" }),
     structuredClone: (v) => JSON.parse(JSON.stringify(v)),
+    setTimeout: windowStub.setTimeout,
+    clearTimeout: windowStub.clearTimeout,
     console,
   });
   vm.runInContext(watcherSource, context);
@@ -214,6 +258,7 @@ function loadWatcher({ settings } = {}) {
     messages,
     events,
     tick: () => intervalCallback && intervalCallback(),
+    bell: windowStub.MuseBell,
     notifyMessages: () => messages.filter((m) => m.type === "musebell-notify"),
   };
 }
@@ -367,4 +412,131 @@ test("a plaintext-only contenteditable counts as a field", async () => {
   await flush();
   await flush();
   assert.equal(w.notifyMessages().length, 0);
+});
+
+test("whisper window math may cross midnight", async () => {
+  const env = loadWatcher({
+    settings: { whisper: { enabled: true, start: "22:00", end: "07:00" } },
+  });
+  await flush();
+  const at = (h, m) => env.bell.inWhisperWindow(new Date(2026, 0, 1, h, m));
+  assert.equal(at(21, 59), false);
+  assert.equal(at(22, 0), true);
+  assert.equal(at(0, 30), true);
+  assert.equal(at(6, 59), true);
+  assert.equal(at(7, 0), false);
+  assert.equal(at(12, 0), false);
+});
+
+test("whisper state machine: the schedule nudges, the user wins", async () => {
+  const env = loadWatcher({ settings: {} });
+  await flush();
+  const step = env.bell.whisperStep;
+  // Entering the window turns an OFF switch ON, marked auto.
+  const entered = step({ on: false, auto: false }, false, true);
+  assert.equal(entered.on, true);
+  assert.equal(entered.auto, true);
+  // Already ON by hand: untouched, stays manual.
+  assert.equal(step({ on: true, auto: false }, false, true), null);
+  // Leaving: an auto ON turns back OFF; a manual ON stays.
+  const left = step({ on: true, auto: true }, true, false);
+  assert.equal(left.on, false);
+  assert.equal(left.auto, false);
+  assert.equal(step({ on: true, auto: false }, true, false), null);
+  // Turned OFF by hand inside the window: stays OFF, no re-ON.
+  assert.equal(step({ on: false, auto: false }, true, true), null);
+  // First look (page load) converges the same way.
+  const boot1 = step({ on: false, auto: false }, null, true);
+  assert.equal(boot1.on, true);
+  assert.equal(boot1.auto, true);
+  const boot2 = step({ on: true, auto: true }, null, false);
+  assert.equal(boot2.on, false);
+  assert.equal(boot2.auto, false);
+});
+
+test("whisper active state is the stored switch", async () => {
+  const on = loadWatcher({ settings: { whisper: { on: true } } });
+  await flush();
+  assert.equal(on.bell.isWhisperActive(), true);
+  const off = loadWatcher({ settings: {} });
+  await flush();
+  assert.equal(off.bell.isWhisperActive(), false);
+});
+
+test("ring count is merged from settings and defaults to 1", async () => {
+  const three = loadWatcher({ settings: { ringCount: 3 } });
+  await flush();
+  assert.equal(three.bell.getSettings().ringCount, 3);
+  const bad = loadWatcher({ settings: { ringCount: 9 } });
+  await flush();
+  assert.equal(bad.bell.getSettings().ringCount, 1);
+});
+
+test("the sound repeats per ring count; the toast goes once", async () => {
+  const timers = [];
+  const env = loadWatcher({ settings: { ringCount: 3 }, timers });
+  await flush();
+  env.bell.testNotify();
+  const rang = () =>
+    env.events.filter((e) => e.type === "musebell:rang").length;
+  assert.equal(rang(), 1);
+  assert.equal(env.notifyMessages().length, 1);
+  // Repeats are chained: one timer at a time, scheduled after the
+  // previous ring's length (fallback 1s without audio) plus a gap.
+  assert.deepEqual(
+    timers.map((t) => t.ms),
+    [1900],
+  );
+  timers[0].fn();
+  assert.equal(rang(), 2);
+  assert.equal(timers.length, 2);
+  timers[1].fn();
+  assert.equal(rang(), 3);
+  assert.equal(env.notifyMessages().length, 1);
+});
+
+test("a new ring replaces pending repeats", async () => {
+  const timers = [];
+  const env = loadWatcher({ settings: { ringCount: 3 }, timers });
+  await flush();
+  env.bell.testNotify();
+  const first = timers.slice();
+  env.bell.testNotify();
+  first.forEach((t) => t.fn());
+  const rang = env.events.filter((e) => e.type === "musebell:rang").length;
+  assert.equal(rang, 2);
+});
+
+test("whisper mode scales the ring gain down", async () => {
+  const loud = [];
+  const env1 = loadWatcher({ settings: {}, audioPeaks: loud });
+  await flush();
+  env1.bell.testNotify();
+  const soft = [];
+  const env2 = loadWatcher({
+    settings: { whisper: { on: true } },
+    audioPeaks: soft,
+  });
+  await flush();
+  env2.bell.testNotify();
+  assert.ok(loud.length > 0 && soft.length > 0);
+  assert.ok(
+    soft[0] < loud[0] * 0.6,
+    `whisper peak ${soft[0]} should be well below normal ${loud[0]}`,
+  );
+});
+
+test("the wait threshold is capped at 120", async () => {
+  const over = loadWatcher({ settings: { thresholdMinutes: 30000 } });
+  await flush();
+  assert.equal(over.bell.getSettings().thresholdMinutes, 120);
+  const ok = loadWatcher({ settings: { thresholdMinutes: 45 } });
+  await flush();
+  assert.equal(ok.bell.getSettings().thresholdMinutes, 45);
+  const bad = loadWatcher({ settings: { thresholdMinutes: 0 } });
+  await flush();
+  assert.equal(bad.bell.getSettings().thresholdMinutes, 3);
+  const tiny = loadWatcher({ settings: { thresholdMinutes: 0.5 } });
+  await flush();
+  assert.equal(tiny.bell.getSettings().thresholdMinutes, 0.5);
 });

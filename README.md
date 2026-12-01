@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-0.3.6-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-1.0.0-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -15,13 +15,13 @@
 
 ## English
 
-A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — with a sound or message notification — when it is your turn: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
+A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — with a sound or message notification — when it is your turn: when an approval or input prompt appears, when a long wait finally ends, or when a post lands in another chat. It never approves anything for you; it just makes sure you notice.
 
 <a id="overview"></a>
 
 ## Overview
 
-Muse sometimes takes a long time to finish a task. While it works, you have to keep one eye on its window: an approval card may be waiting (and can time out), a long reply may have finished, or a side chat may have received a result — signalled only by a small blue dot you notice only when you happen to look. MuseBell-Duo turns those moments into a bell you can hear and a notification you can click, so you can look away and come back exactly when you are needed, even while you concentrate on other work.
+Muse sometimes takes a long time to finish a task. While it works, you have to keep one eye on its window: an approval card may be waiting (and can time out), a long wait may have ended, or a post may have landed in another chat — signaled only by a small blue dot, easy to miss until you look. MuseBell-Duo turns those moments into a bell you can hear and a notification you can click, so you can look away and come back exactly when you are needed, even while you concentrate on other work.
 
 The Muse app usually runs as an installed PWA window, which has no browser toolbar — so this extension has no popup. Its only visible surface is a small floating button on the Muse page itself, opening the settings panel. Watching and notifying happen invisibly in the background.
 
@@ -30,25 +30,29 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 ## Features
 
 - **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately.
-- **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the reply lands are you called.
-- **Background chat alerts** — when something changes in another chat, you are called even if the main chat is in front of you.
+- **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the post lands are you called.
+- **Background chat alerts** — when a post lands in another chat, you are called even while you are looking at the main chat.
 - **Standing guard, visibly** — once a busy period passes your threshold, the dot on the bell button blinks amber: a completion ring is now promised, so you can leave the screen and still be called when it finishes.
 - **Sound or message notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
 - **Enter guard (optional)** — for IME users, whose Enter both confirms a conversion and sends: make Ctrl+Enter or Alt+Enter the send key, and plain Enter just inserts a newline. No more accidental sends.
+- **Seasonal costumes and melodies** — on seasonal days the bell button dresses up (a Santa hat at Christmas, a pumpkin face at Halloween) and the ring becomes a short seasonal melody. The set follows your UI language: the Japanese calendar (New Year kagami-mochi, cherry blossom, Tanabata, moon viewing…) or Western events (Valentine's Day, Easter…). On Valentine's Day a small heart floats up when the bell rings. Pick any season in the settings to try it anytime — no waiting for the day, no changing your clock.
 - **100% local, zero tracking** — the extension only observes the Muse page in your own browser. Nothing is collected or sent anywhere.
 
 <a id="settings"></a>
 
 ## Settings
 
-Open the floating bell button at the bottom-right of the Muse page. Four settings, nothing more:
+Open the floating bell button at the bottom-right of the Muse page. The settings are as follows:
 
-| Setting   | What it does                                                                                                  |
-| :-------- | :------------------------------------------------------------------------------------------------------------ |
-| Events    | Which moments ring: approval/input, long-reply completion, background chat results                            |
-| Threshold | How long Muse must be busy before a completion rings (minutes)                                                |
-| Delivery  | Sound only, message (OS notification) only, or both                                                           |
-| Send key  | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users) |
+| Setting        | What it does                                                                                                                                                                           |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events         | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                       |
+| Threshold      | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                               |
+| Delivery       | Sound only, message (OS notification) only, or both                                                                                                                                    |
+| Rings          | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                           |
+| Send key       | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users)                                                                          |
+| Season preview | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                   |
+| Whisper mode   | A switch quiets the ring anytime (handy for a nap or a meeting); a schedule can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
 
 A test button lets you hear and see a sample notification.
 
@@ -89,13 +93,13 @@ MIT. See [LICENSE](LICENSE).
 
 ## 日本語 (Japanese)
 
-Muse のための呼び鈴です。MuseBell-Duo は、あなたの Muse（muse.ai）のウィンドウを見張り、あなたのターンになった時に、音とまたはメッセージの通知で呼びます。承認や入力の表示が出た時、長い応答がようやく終わった時、別のチャットに結果が届いた時です。承認を代わりに押すことはしません。「気づける」ようにするだけです。
+Muse のための呼び鈴です。MuseBell-Duo は、あなたの Muse（muse.ai）のウィンドウを見張り、あなたの番になった時に、音やメッセージで呼びます。承認や入力の表示が出た時、長い待機が終わった時、別のチャットに投稿が届いた時です。承認を代わりに押すことはしません。「気づける」ようにするだけです。
 
 <a id="ja-overview"></a>
 
 ### 概要
 
-Muse は作業に長い時間がかかる時があります。その間、あなたは Muse のウィンドウから目が離せません。承認カードが待っているかもしれず（しかもタイムアウトします）、長い応答が終わっているかもしれず、サイドチャットに結果が届いていても青い点だけでは見に行った時にしか気づけません。MuseBell-Duo はそれらの瞬間を「聞こえる呼び鈴」と「クリックできる通知」に変えます。目を離して、別の作業に集中していても、必要になった瞬間にだけ戻ってこられます。
+Muse は作業に長い時間がかかる時があります。その間、あなたは Muse のウィンドウから目が離せません。承認カードが待っているかもしれず（しかもタイムアウトします）、長い応答が終わっているかもしれず、別のチャットに投稿が届いていても、青い点だけでは見に行くまで気づけません。MuseBell-Duo はそれらの瞬間を「聞こえる呼び鈴」と「クリックできる通知」に変えます。目を離して、別の作業に集中していても、必要になった瞬間にだけ戻ってこられます。
 
 Muse アプリは通常、インストール型の PWA ウィンドウとして動きます。ツールバーが無いため、この拡張にポップアップはありません。見えるのは Muse のページ右下に浮かぶ小さな呼び鈴ボタンと、そこから開く設定パネルだけです。見張りと通知は裏で動きます。
 
@@ -104,25 +108,29 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 ### 特長
 
 - **承認・入力のアラート** — 判断が必要なダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。
-- **閾値つきの完了アラート** — 短い応答では鳴りません。Muse の処理中があなたの閾値（例：3分）以上続いて応答が出た時だけ呼びます。
-- **見張り中が目に見える** — 処理中が閾値を超えたら、呼び鈴ボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
-- **別のチャットのアラート** — 他のチャットに変化があれば、正面がメインチャットでも呼びます。
-- **音とまたはメッセージの通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
+- **閾値つきの完了アラート** — 短い応答では鳴りません。処理中があなたの閾値（例：3分）以上続いてから、応答が出た時だけ呼びます。
+- **見張り中が目に見える** — 処理中のまま閾値を超えたら、呼び鈴ボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
+- **別のチャットのアラート** — 他のチャットに投稿が届けば、見ているのがメインチャットでも呼びます。
+- **音やメッセージの通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
 - **Enterガード（任意）** — 日本語入力では漢字の確定も送信も Enter なので、誤って送信することがよくあります。送信キーを Ctrl+Enter か Alt+Enter に変えると、Enter は改行だけになります。
+- **季節の衣装替えとメロディ** — 季節の行事の日には呼び鈴ボタンが衣装替えし（クリスマスはサンタ帽、ハロウィンはかぼちゃの顔）、呼び鈴の音が短い季節のメロディになります。季節のセットは表示言語によって変わります（日本語は正月の鏡餅、桜、七夕、お月見など。英語はバレンタイン、イースターなど）。バレンタインには、鳴った時に小さなハートが浮かびます。設定の季節プレビューで、いつでも好きな季節を試せます。その日を待つ必要も、時計を変える必要もありません。
 - **100% ローカル、トラッキングなし** — 拡張はあなたのブラウザ内の Muse ページだけを観察します。何も収集せず、どこにも送信しません。
 
 <a id="ja-settings"></a>
 
 ### 設定
 
-Muse のページ右下の呼び鈴ボタンから開きます。設定は4つだけです。
+Muse のページ右下の呼び鈴ボタンから開きます。設定は次のとおりです。
 
-| 設定         | 内容                                                                                              |
-| :----------- | :------------------------------------------------------------------------------------------------ |
-| 通知イベント | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果）                              |
-| 閾値         | 完了を鳴らすまでの処理中の長さ（分）                                                              |
-| 通知方法     | 音のみ／メッセージのみ／両方                                                                      |
-| 送信キー     | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け） |
+| 設定             | 内容                                                                                                                                               |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 通知イベント     | どの瞬間に鳴らすか（承認・入力／長い待機の完了／別のチャットへの投稿）                                                                             |
+| 閾値             | 完了を鳴らすまでの処理中の長さ（分、1〜120）                                                                                                       |
+| 通知方法         | 音のみ／メッセージのみ／両方                                                                                                                       |
+| 鳴動回数         | 音を鳴らす回数（1回／2回／3回）。メッセージは1回だけ。気づいて戻ってきたら繰り返しは止まります                                                     |
+| 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                  |
+| 季節プレビュー   | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                         |
+| ウィスパーモード | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。時間帯で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |
 
 テストボタンで、音と通知の見本を確認できます。
 

@@ -15,27 +15,41 @@
     events: { approval: true, completion: true, sidechat: true },
     thresholdMinutes: 3,
     delivery: "both", // 'sound' | 'toast' | 'both'
+    ringCount: 1, // times the sound rings (the toast is sent once)
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
+    seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
+    // Whisper mode: while on, the ring is softer and the panel
+    // answers with light (an edge glow) instead. `on` is the state
+    // (a switch the user flips anytime); the schedule (enabled +
+    // start/end) only nudges the switch at the window boundaries,
+    // and `auto` remembers that the schedule was the one who did it.
+    whisper: {
+      enabled: false,
+      start: "22:00",
+      end: "07:00",
+      on: false,
+      auto: false,
+    },
   };
 
   const STRINGS = {
     ja: {
       approvalTitle: "Muse が入力を待っています",
-      approvalMessage: "承認や確認が必要な表示が出ています。",
-      completionTitle: "Muse の応答が完了しました",
-      completionMessage: "長い処理が終わり、次のコメントが出ました。",
+      approvalMessage: "承認や確認が必要になっています。",
+      completionTitle: "Museからの投稿がありました",
+      completionMessage: "長い待機が終わりました。",
       sidechatTitle: "別のチャットに動きがあります",
-      sidechatMessage: "別のチャットに新しい結果が届いています。",
+      sidechatMessage: "別のチャットに新しい投稿が届いています。",
       testTitle: "MuseBell-Duo 通知テスト",
       testMessage: "通知はこのように届きます。",
     },
     en: {
       approvalTitle: "Muse is waiting for your input",
       approvalMessage: "An approval or confirmation prompt is showing.",
-      completionTitle: "Muse finished replying",
+      completionTitle: "New post from Claude",
       completionMessage: "A long-running reply has completed.",
       sidechatTitle: "Activity in a background chat",
-      sidechatMessage: "A new result arrived in another chat.",
+      sidechatMessage: "A new post arrived in another chat.",
       testTitle: "MuseBell-Duo test",
       testMessage: "This is how a notification looks.",
     },
@@ -47,27 +61,108 @@
 
   let settings = structuredClone(DEFAULT_SETTINGS);
 
+  function mergeWhisper(raw) {
+    const d = DEFAULT_SETTINGS.whisper;
+    if (!raw || typeof raw !== "object") return { ...d };
+    const ok = (v) => (/^\d{2}:\d{2}$/.test(v || "") ? v : null);
+    return {
+      enabled: !!raw.enabled,
+      start: ok(raw.start) || d.start,
+      end: ok(raw.end) || d.end,
+      on: !!raw.on,
+      auto: !!raw.auto,
+    };
+  }
+
+  // The schedule window alone (22:00 -> 07:00 may cross midnight).
+  function inWhisperWindow(date = new Date()) {
+    const w = settings.whisper;
+    if (!w || !w.enabled) return false;
+    const toMin = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+    const now = date.getHours() * 60 + date.getMinutes();
+    const start = toMin(w.start);
+    const end = toMin(w.end);
+    if (start === end) return false;
+    return start < end ? now >= start && now < end : now >= start || now < end;
+  }
+
+  // The state machine the user settled: the switch is the state, and
+  // the schedule nudges it only at the window boundaries. Entering
+  // the window turns an OFF switch ON (marked auto); leaving turns it
+  // back OFF only if the schedule was the one who turned it on. A
+  // manual flip in between clears the mark, so the user's will wins
+  // for the rest of the window. Returns the next { on, auto } or null.
+  function whisperStep(state, wasIn, isIn) {
+    if (wasIn === null || wasIn !== isIn) {
+      if (isIn && !state.on) return { on: true, auto: true };
+      if (!isIn && state.on && state.auto) return { on: false, auto: false };
+    }
+    return null;
+  }
+
+  let whisperWasIn = null;
+  let whisperAnnounced = null;
+  function refreshWhisper() {
+    if (!settingsLoaded) return;
+    const isIn = inWhisperWindow();
+    const step = whisperStep(settings.whisper, whisperWasIn, isIn);
+    whisperWasIn = isIn;
+    if (step) {
+      settings = { ...settings, whisper: { ...settings.whisper, ...step } };
+      try {
+        chrome.storage.local.set({ [STORAGE_KEY]: settings });
+      } catch {
+        // Orphaned watcher after an extension reload: stay quiet.
+      }
+    }
+    const on = !!settings.whisper.on;
+    if (whisperAnnounced !== on) {
+      whisperAnnounced = on;
+      window.dispatchEvent(
+        new CustomEvent("musebell:whisper", { detail: { on } }),
+      );
+    }
+  }
+
+  function isWhisperActive() {
+    return !!(settings.whisper && settings.whisper.on);
+  }
+
   function mergeSettings(raw) {
     if (!raw || typeof raw !== "object")
       return structuredClone(DEFAULT_SETTINGS);
     return {
       events: { ...DEFAULT_SETTINGS.events, ...(raw.events || {}) },
+      // Capped at 120: a stray extra digit (30000) must not be able
+      // to disable completion alerts silently.
       thresholdMinutes:
         Number.isFinite(raw.thresholdMinutes) && raw.thresholdMinutes > 0
-          ? raw.thresholdMinutes
+          ? Math.min(120, raw.thresholdMinutes)
           : DEFAULT_SETTINGS.thresholdMinutes,
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
         : DEFAULT_SETTINGS.delivery,
+      ringCount: [1, 2, 3].includes(raw.ringCount)
+        ? raw.ringCount
+        : DEFAULT_SETTINGS.ringCount,
       enterGuard: ["ctrl", "alt"].includes(raw.enterGuard)
         ? raw.enterGuard
         : "off",
+      seasonPreview:
+        raw.seasonPreview === "auto" ||
+        (globalThis.MuseBellSeasons &&
+          globalThis.MuseBellSeasons.seasonById(raw.seasonPreview))
+          ? raw.seasonPreview
+          : "auto",
+      whisper: mergeWhisper(raw.whisper),
     };
   }
 
+  let settingsLoaded = false;
   const settingsReady = new Promise((resolve) => {
     chrome.storage.local.get(STORAGE_KEY, (items) => {
       settings = mergeSettings(items ? items[STORAGE_KEY] : undefined);
+      settingsLoaded = true;
       resolve(settings);
     });
   });
@@ -75,10 +170,13 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[STORAGE_KEY]) {
       settings = mergeSettings(changes[STORAGE_KEY].newValue);
+      refreshSeason();
+      refreshWhisper();
     }
   });
 
   // ---- Sound (a small generated bell; no audio files) ----
+  let gainScale = 1; // < 1 while whisper mode softens a ring
   let audioCtx = null;
   function ensureAudio() {
     if (!audioCtx) {
@@ -92,9 +190,106 @@
   window.addEventListener("pointerdown", ensureAudio, { passive: true });
   window.addEventListener("keydown", ensureAudio);
 
-  function ring() {
+  // ---- Seasons (costume + melody; data in seasons.js) ----
+  // The panel dresses the floating button for the active season; the
+  // season follows the calendar, or the preview picked in the settings
+  // panel so any season can be tried without touching the clock.
+  function currentSeason() {
+    const seasons = globalThis.MuseBellSeasons;
+    if (!seasons) return null;
+    if (settings.seasonPreview !== "auto")
+      return seasons.seasonById(settings.seasonPreview);
+    return seasons.seasonFor(new Date(), lang);
+  }
+
+  let seasonId = null;
+  let seasonKnown = false;
+  function refreshSeason() {
+    const season = currentSeason();
+    const id = season ? season.id : null;
+    if (seasonKnown && id === seasonId) return;
+    seasonKnown = true;
+    seasonId = id;
+    window.dispatchEvent(
+      new CustomEvent("musebell:season", { detail: { id } }),
+    );
+  }
+
+  function playTone(ctx, freq, start, dur, gain, partial) {
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    const g = gain * gainScale;
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(g, start + 0.012);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+    if (partial) {
+      const osc2 = ctx.createOscillator();
+      const amp2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.value = freq * 1.498;
+      amp2.gain.setValueAtTime(0.0001, start);
+      amp2.gain.exponentialRampToValueAtTime(g * 0.45, start + 0.012);
+      amp2.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.8);
+      osc2.connect(amp2).connect(ctx.destination);
+      osc2.start(start);
+      osc2.stop(start + dur);
+    }
+  }
+
+  // A temple-bell voice: a low fundamental alone is inaudible on small
+  // laptop speakers (verified on a Chromebook), so the toll carries the
+  // bright inharmonic partials of a real bell strike — those are what
+  // the ear actually notices.
+  const TEMPLE_PARTIALS = [
+    [1, 1, 1],
+    [2.02, 0.57, 0.71],
+    [2.74, 0.43, 0.48],
+    [3.76, 0.3, 0.31],
+    [5.4, 0.18, 0.19],
+  ];
+  function playTempleTone(ctx, freq, start, dur, gain) {
+    for (const [ratio, g, d] of TEMPLE_PARTIALS) {
+      playTone(ctx, freq * ratio, start, dur * d, gain * g, false);
+    }
+  }
+
+  function playMelody(ctx, melody) {
+    const startAt = ctx.currentTime + 0.03;
+    let at = startAt;
+    let lastDur = 0;
+    for (const [midi, beats] of melody.notes) {
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const dur = Math.max(0.5, beats * melody.tempo * 2.2);
+      if (melody.temple) playTempleTone(ctx, freq, at, dur, 0.3);
+      else
+        playTone(ctx, freq, at, dur, melody.pluck ? 0.16 : 0.19, !!melody.bell);
+      at += beats * melody.tempo;
+      lastDur = dur;
+    }
+    return at - startAt + lastDur;
+  }
+
+  function playRingSound() {
+    // Whisper mode: the ring is softer (the strike partials stay, so
+    // it remains noticeable) and the panel answers with light.
+    const whisper = isWhisperActive();
+    gainScale = whisper ? 0.25 : 1;
+    // The panel floats a small heart on ring in heart seasons, and
+    // glows at the edges in whisper mode.
+    window.dispatchEvent(
+      new CustomEvent("musebell:rang", { detail: { whisper } }),
+    );
     const ctx = ensureAudio();
     if (!ctx) return;
+    const season = currentSeason();
+    if (season && season.melody) {
+      return playMelody(ctx, season.melody);
+    }
     const now = ctx.currentTime;
     // Two strikes of a small bell: fundamental + a higher partial, quick decay.
     [
@@ -107,13 +302,14 @@
       osc.frequency.value = freq;
       const start = now + i * 0.001;
       amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+      amp.gain.exponentialRampToValueAtTime(gain * gainScale, start + 0.012);
       amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
       osc.connect(amp).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 1);
     });
     // A second, softer strike a moment later, like a call bell pressed twice.
+    const strikeScale = gainScale;
     setTimeout(() => {
       if (!audioCtx) return;
       const ctx2 = audioCtx;
@@ -123,13 +319,52 @@
       osc.type = "sine";
       osc.frequency.value = 1318.5;
       amp.gain.setValueAtTime(0.0001, start2);
-      amp.gain.exponentialRampToValueAtTime(0.12, start2 + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.12 * strikeScale, start2 + 0.012);
       amp.gain.exponentialRampToValueAtTime(0.0001, start2 + 0.7);
       osc.connect(amp).connect(ctx2.destination);
       osc.start(start2);
       osc.stop(start2 + 0.8);
     }, 180);
+    gainScale = 1;
+    return 1.1;
   }
+
+  // Ring count: a single ring is easy to miss, so the sound (never
+  // the toast) may repeat a few seconds apart. The repeats stop as
+  // soon as the user is back: any key or click in the window, the
+  // attention state clearing, or a newer ring replacing this one.
+  const RING_GAP_MS = 900;
+  let repeatTimers = [];
+  let ringGeneration = 0;
+  function cancelRingRepeats() {
+    ringGeneration += 1;
+    for (const id of repeatTimers) window.clearTimeout(id);
+    repeatTimers = [];
+  }
+  function ring() {
+    cancelRingRepeats();
+    const count = settings.ringCount;
+    let left = Number.isFinite(count) ? count - 1 : 0;
+    const gen = ringGeneration;
+    const step = () => {
+      // Repeats wait until the previous ring has actually finished
+      // (a temple bell tolls for seconds) plus a breath of silence.
+      const durSec = playRingSound() || 1;
+      if (left <= 0) return;
+      left -= 1;
+      const id = window.setTimeout(
+        () => {
+          if (gen !== ringGeneration) return;
+          step();
+        },
+        durSec * 1000 + RING_GAP_MS,
+      );
+      repeatTimers.push(id);
+    };
+    step();
+  }
+  document.addEventListener("pointerdown", cancelRingRepeats, true);
+  document.addEventListener("keydown", cancelRingRepeats, true);
 
   // After the extension is reloaded or updated, content scripts still
   // running in an open page are orphaned: chrome.* calls then throw
@@ -161,6 +396,7 @@
   function setAttention(active) {
     if (attention === active) return;
     attention = active;
+    if (!active) cancelRingRepeats();
     window.dispatchEvent(
       new CustomEvent("musebell:attention", { detail: { active } }),
     );
@@ -186,6 +422,14 @@
     isArmed: () => armed,
     ready: settingsReady,
     getSettings: () => settings,
+    getSeasonId: () => {
+      const season = currentSeason();
+      return season ? season.id : null;
+    },
+    seasons: globalThis.MuseBellSeasons || null,
+    isWhisperActive: () => isWhisperActive(),
+    inWhisperWindow: (d) => inWhisperWindow(d),
+    whisperStep: (s, wasIn, isIn) => whisperStep(s, wasIn, isIn),
     storageKey: STORAGE_KEY,
     defaults: DEFAULT_SETTINGS,
     strings: t,
@@ -485,6 +729,8 @@
   }
 
   function sweep() {
+    refreshSeason();
+    refreshWhisper();
     // Completion: busy -> idle after at least the threshold.
     const busy = isBusy();
     const now = Date.now();

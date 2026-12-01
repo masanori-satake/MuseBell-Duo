@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_appName__",
-  "version": "0.3.6",
+  "version": "1.0.0",
   "description": "__MSG_appDesc__",
   "default_locale": "en",
   "icons": {
@@ -18,7 +18,7 @@
   "content_scripts": [
     {
       "matches": ["https://muse.ai/*"],
-      "js": ["watcher.js", "panel.js"],
+      "js": ["seasons.js", "watcher.js", "panel.js"],
       "run_at": "document_idle"
     }
   ],
