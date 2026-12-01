@@ -31,6 +31,8 @@
       toast: "メッセージのみ",
       season: "季節プレビュー",
       seasonAuto: "季節のおまかせ（自動）",
+      whisper: "ウィスパーモード",
+      whisperEnable: "有効",
       test: "通知テスト",
       note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
       open: "MuseBell-Duo の設定を開く",
@@ -52,6 +54,8 @@
       toast: "Notification only",
       season: "Season preview",
       seasonAuto: "Follow the seasons",
+      whisper: "Whisper mode",
+      whisperEnable: "On",
       test: "Test notification",
       note: "Settings are stored only on this device. Nothing is sent anywhere.",
       open: "Open MuseBell-Duo settings",
@@ -121,6 +125,11 @@
     .row input[type="checkbox"] { margin-top: 2px; accent-color: #1E4A7A; }
     .row label { line-height: 1.45; cursor: pointer; }
     .sub { margin: 12px 0 4px; font-weight: 600; }
+    .whisperRow { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
+    .whisperRow input[type="time"] { flex: 1; min-width: 0; padding: 4px; border-radius: 6px; border: 1px solid #B9CCE0; background: transparent; color: inherit; font: inherit; }
+    .glow { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 60px 18px rgba(232, 106, 74, 0.55); }
+    .glow.go { animation: mbGlow 2.4s ease-in-out 3; }
+    @keyframes mbGlow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
     .inline { display: flex; align-items: center; gap: 6px; }
     input[type="number"] {
       width: 64px; padding: 5px 7px; font-size: 13px;
@@ -245,6 +254,25 @@
   }
   body.appendChild(snSelect);
 
+  const wpSub = document.createElement("div");
+  wpSub.className = "sub";
+  wpSub.textContent = L.whisper;
+  body.appendChild(wpSub);
+  const wpRow = document.createElement("div");
+  wpRow.className = "whisperRow";
+  const wpCheck = document.createElement("input");
+  wpCheck.type = "checkbox";
+  const wpCheckLabel = document.createElement("span");
+  wpCheckLabel.textContent = L.whisperEnable;
+  const wpStart = document.createElement("input");
+  wpStart.type = "time";
+  const wpSep = document.createElement("span");
+  wpSep.textContent = "\u2013";
+  const wpEnd = document.createElement("input");
+  wpEnd.type = "time";
+  wpRow.append(wpCheck, wpCheckLabel, wpStart, wpSep, wpEnd);
+  body.appendChild(wpRow);
+
   const testBtn = document.createElement("button");
   testBtn.className = "test";
   testBtn.type = "button";
@@ -307,7 +335,12 @@
     fab.innerHTML = html;
   }
   window.addEventListener("musebell:season", (e) => applySeason(e.detail.id));
-  window.addEventListener("musebell:rang", () => {
+  window.addEventListener("musebell:rang", (e) => {
+    if (e.detail && e.detail.whisper) {
+      glow.classList.remove("go");
+      void glow.offsetWidth;
+      glow.classList.add("go");
+    }
     if (!currentSeasonDef || !currentSeasonDef.heart) return;
     const heart = fab.querySelector(".heart");
     if (!heart) return;
@@ -316,8 +349,12 @@
     heart.classList.add("go");
   });
 
+  const glow = document.createElement("div");
+  glow.className = "glow";
+
   wrap.appendChild(panel);
   wrap.appendChild(fabWrap);
+  wrap.appendChild(glow);
   shadow.appendChild(style);
   shadow.appendChild(wrap);
   document.documentElement.appendChild(host);
@@ -332,6 +369,9 @@
       ? s.enterGuard
       : "off";
     snSelect.value = s.seasonPreview || "auto";
+    wpCheck.checked = !!(s.whisper && s.whisper.enabled);
+    wpStart.value = (s.whisper && s.whisper.start) || "22:00";
+    wpEnd.value = (s.whisper && s.whisper.end) || "07:00";
   }
 
   function currentFromUi() {
@@ -350,6 +390,11 @@
       delivery: dlSelect.value,
       enterGuard: skSelect.value,
       seasonPreview: snSelect.value,
+      whisper: {
+        enabled: wpCheck.checked,
+        start: wpStart.value || base.whisper.start,
+        end: wpEnd.value || base.whisper.end,
+      },
     };
   }
 
@@ -370,6 +415,9 @@
     dlSelect,
     skSelect,
     snSelect,
+    wpCheck,
+    wpStart,
+    wpEnd,
   ].forEach((el) => {
     el.addEventListener("change", save);
   });

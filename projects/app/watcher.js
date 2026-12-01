@@ -17,6 +17,9 @@
     delivery: "both", // 'sound' | 'toast' | 'both'
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
     seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
+    // Whisper mode: in these hours the ring is softer and the
+    // panel answers with light (an edge glow) instead.
+    whisper: { enabled: false, start: "22:00", end: "07:00" },
   };
 
   const STRINGS = {
@@ -48,6 +51,29 @@
 
   let settings = structuredClone(DEFAULT_SETTINGS);
 
+  function mergeWhisper(raw) {
+    const d = DEFAULT_SETTINGS.whisper;
+    if (!raw || typeof raw !== "object") return { ...d };
+    const ok = (v) => (/^\d{2}:\d{2}$/.test(v || "") ? v : null);
+    return {
+      enabled: !!raw.enabled,
+      start: ok(raw.start) || d.start,
+      end: ok(raw.end) || d.end,
+    };
+  }
+
+  function isWhisperActive(date = new Date()) {
+    const w = settings.whisper;
+    if (!w || !w.enabled) return false;
+    const toMin = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+    const now = date.getHours() * 60 + date.getMinutes();
+    const start = toMin(w.start);
+    const end = toMin(w.end);
+    if (start === end) return false;
+    // The window may cross midnight (22:00 -> 07:00).
+    return start < end ? now >= start && now < end : now >= start || now < end;
+  }
+
   function mergeSettings(raw) {
     if (!raw || typeof raw !== "object")
       return structuredClone(DEFAULT_SETTINGS);
@@ -69,6 +95,7 @@
           globalThis.MuseBellSeasons.seasonById(raw.seasonPreview))
           ? raw.seasonPreview
           : "auto",
+      whisper: mergeWhisper(raw.whisper),
     };
   }
 
@@ -87,6 +114,7 @@
   });
 
   // ---- Sound (a small generated bell; no audio files) ----
+  let gainScale = 1; // < 1 while whisper mode softens a ring
   let audioCtx = null;
   function ensureAudio() {
     if (!audioCtx) {
@@ -130,8 +158,9 @@
     const amp = ctx.createGain();
     osc.type = "sine";
     osc.frequency.value = freq;
+    const g = gain * gainScale;
     amp.gain.setValueAtTime(0.0001, start);
-    amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+    amp.gain.exponentialRampToValueAtTime(g, start + 0.012);
     amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     osc.connect(amp).connect(ctx.destination);
     osc.start(start);
@@ -142,7 +171,7 @@
       osc2.type = "sine";
       osc2.frequency.value = freq * 1.498;
       amp2.gain.setValueAtTime(0.0001, start);
-      amp2.gain.exponentialRampToValueAtTime(gain * 0.45, start + 0.012);
+      amp2.gain.exponentialRampToValueAtTime(g * 0.45, start + 0.012);
       amp2.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.8);
       osc2.connect(amp2).connect(ctx.destination);
       osc2.start(start);
@@ -180,8 +209,15 @@
   }
 
   function ring() {
-    // The panel floats a small heart on ring in heart seasons.
-    window.dispatchEvent(new CustomEvent("musebell:rang"));
+    // Whisper mode: the ring is softer (the strike partials stay, so
+    // it remains noticeable) and the panel answers with light.
+    const whisper = isWhisperActive();
+    gainScale = whisper ? 0.45 : 1;
+    // The panel floats a small heart on ring in heart seasons, and
+    // glows at the edges in whisper mode.
+    window.dispatchEvent(
+      new CustomEvent("musebell:rang", { detail: { whisper } }),
+    );
     const ctx = ensureAudio();
     if (!ctx) return;
     const season = currentSeason();
@@ -201,13 +237,14 @@
       osc.frequency.value = freq;
       const start = now + i * 0.001;
       amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+      amp.gain.exponentialRampToValueAtTime(gain * gainScale, start + 0.012);
       amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
       osc.connect(amp).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 1);
     });
     // A second, softer strike a moment later, like a call bell pressed twice.
+    const strikeScale = gainScale;
     setTimeout(() => {
       if (!audioCtx) return;
       const ctx2 = audioCtx;
@@ -217,12 +254,13 @@
       osc.type = "sine";
       osc.frequency.value = 1318.5;
       amp.gain.setValueAtTime(0.0001, start2);
-      amp.gain.exponentialRampToValueAtTime(0.12, start2 + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.12 * strikeScale, start2 + 0.012);
       amp.gain.exponentialRampToValueAtTime(0.0001, start2 + 0.7);
       osc.connect(amp).connect(ctx2.destination);
       osc.start(start2);
       osc.stop(start2 + 0.8);
     }, 180);
+    gainScale = 1;
   }
 
   // After the extension is reloaded or updated, content scripts still
@@ -285,6 +323,7 @@
       return season ? season.id : null;
     },
     seasons: globalThis.MuseBellSeasons || null,
+    isWhisperActive: (d) => isWhisperActive(d),
     storageKey: STORAGE_KEY,
     defaults: DEFAULT_SETTINGS,
     strings: t,

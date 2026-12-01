@@ -214,6 +214,7 @@ function loadWatcher({ settings } = {}) {
     messages,
     events,
     tick: () => intervalCallback && intervalCallback(),
+    bell: windowStub.MuseBell,
     notifyMessages: () => messages.filter((m) => m.type === "musebell-notify"),
   };
 }
@@ -367,4 +368,31 @@ test("a plaintext-only contenteditable counts as a field", async () => {
   await flush();
   await flush();
   assert.equal(w.notifyMessages().length, 0);
+});
+
+test("whisper mode window may cross midnight", async () => {
+  const env = loadWatcher({
+    settings: { whisper: { enabled: true, start: "22:00", end: "07:00" } },
+  });
+  await flush();
+  const at = (h, m) => env.bell.isWhisperActive(new Date(2026, 0, 1, h, m));
+  assert.equal(at(21, 59), false);
+  assert.equal(at(22, 0), true);
+  assert.equal(at(23, 30), true);
+  assert.equal(at(0, 30), true);
+  assert.equal(at(6, 59), true);
+  assert.equal(at(7, 0), false);
+  assert.equal(at(12, 0), false);
+});
+
+test("whisper mode off, and a same-day window", async () => {
+  const off = loadWatcher({ settings: {} });
+  await flush();
+  assert.equal(off.bell.isWhisperActive(new Date(2026, 0, 1, 23, 0)), false);
+  const day = loadWatcher({
+    settings: { whisper: { enabled: true, start: "13:00", end: "14:00" } },
+  });
+  await flush();
+  assert.equal(day.bell.isWhisperActive(new Date(2026, 0, 1, 13, 30)), true);
+  assert.equal(day.bell.isWhisperActive(new Date(2026, 0, 1, 14, 0)), false);
 });
