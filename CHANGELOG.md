@@ -8,7 +8,7 @@ All notable changes to MuseBell-Duo are documented here.
 ### English
 
 - First store release, and its first feature expansion: seasonal costumes and melodies. On calendar days the floating button dresses up and the ring becomes a short melody — a Santa hat and jingle bells at Christmas, a pumpkin face at Halloween, a kagami-mochi at New Year, a carp streamer on Children's Day, rabbit ears for moon viewing, and more. A second pass filled the remaining gaps in both calendars: Setsubun, White Day, the rainy season, Obon, Shichi-Go-San and a deep temple-bell toll on New Year's Eve in Japanese; St. Patrick's Day, Independence Day and Thanksgiving in English. The set follows the UI language (Japanese calendar / Western events). On Valentine's Day a small heart floats up when the bell rings.
-- Whisper mode: in the hours you set, the ring is softer (its bright partials stay, so it is still noticeable) and the edge of the screen slowly glows instead.
+- Whisper mode: a switch quiets the ring anytime, and a schedule can turn it on and off automatically (turning it off by hand wins for the rest of the window). While on, the ring is softer (its bright partials stay, so it is still noticeable) and the edge of the screen slowly glows instead; a small moon marks the button.
 - A Season preview setting lets you pick any season anytime, to see the costume and hear the melody without waiting for the day or changing your clock. Triggers are the calendar and the bell's own ringing only — never the content of conversations.
 - Five anytime costumes (Birthday, Cat, Crown, Snow, Rainbow) are never picked by the calendar — they exist to be chosen and kept, so the catalogue feels rich in both languages.
 - Sounds stay WebAudio-synthesised note sequences; there are no audio files (the package grew by only about 4 KB).
@@ -16,7 +16,7 @@ All notable changes to MuseBell-Duo are documented here.
 ### 日本語
 
 - ストア初公開と、最初の機能拡張。季節の衣装替えとメロディを追加した。カレンダーの日にはフローティングボタンが衣装替えし、呼び鈴の音が短いメロディになる（クリスマスはサンタ帽とジングルベル、ハロウィンはかぼちゃの顔、正月は鏡餅、こどもの日は鯉のぼり、お月見はうさぎ耳など）。暦の穴も埋めた（節分、ホワイトデー、梅雨、お盆、七五三、除夜の鐘。英語はセントパトリックスデー、独立記念日、感謝祭）。季節の組は表示言語で切り替わる（日本の暦／欧米の行事）。バレンタインには、鳴った時に小さなハートが浮かぶ。
-- ウィスパーモードを追加した。設定した時間帯は、呼び鈴の音が抑えめになり（気づける倍音は残る）、代わりに画面の縁がゆっくり光る。
+- ウィスパーモードを追加した。スイッチでいつでも音を抑えられ、時間帯で自動の ON/OFF もできる（途中で手動で切れば、その時間帯は本人の意思が優先）。有効な間は音が抑えめになり（気づける倍音は残る）、代わりに画面の縁がゆっくり光り、ボタンには小さな月が出る。
 - 設定に季節プレビューを追加した。どの季節でもいつでも選んで、見た目と音を試せる。その日を待つ必要も、時計を変える必要もない。きっかけはカレンダーと呼び鈴自身のイベントだけで、会話の中身には連動しない。
 - 「いつでも」の衣装を5つ追加した（誕生日、ねこ、王冠、雪、虹）。カレンダーでは自動で選ばれず、選んで使い続けるためのもの。どちらの言語でも選択肢の豊かさがそろうようにした。
 - 音は WebAudio 合成のまま（音声ファイルなし）。パッケージの増加は約 4KB にとどまる。

@@ -44,14 +44,14 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 Open the floating bell button at the bottom-right of the Muse page. Four settings, plus a season preview:
 
-| Setting        | What it does                                                                                                  |
-| :------------- | :------------------------------------------------------------------------------------------------------------ |
-| Events         | Which moments ring: approval/input, long-reply completion, background chat results                            |
-| Threshold      | How long Muse must be busy before a completion rings (minutes)                                                |
-| Delivery       | Sound only, message (OS notification) only, or both                                                           |
-| Send key       | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users) |
-| Season preview | Follow the seasons, or pick a season to dress the button and ring its melody anytime                          |
-| Whisper mode   | In the hours you set, the ring is softer and the edge of the screen glows instead                             |
+| Setting        | What it does                                                                                                                                                                           |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events         | Which moments ring: approval/input, long-reply completion, background chat results                                                                                                     |
+| Threshold      | How long Muse must be busy before a completion rings (minutes)                                                                                                                         |
+| Delivery       | Sound only, message (OS notification) only, or both                                                                                                                                    |
+| Send key       | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users)                                                                          |
+| Season preview | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                   |
+| Whisper mode   | A switch quiets the ring anytime (handy for a nap or a meeting); a schedule can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
 
 A test button lets you hear and see a sample notification.
 
@@ -121,14 +121,14 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 
 Muse のページ右下の呼び鈴ボタンから開きます。設定は4つと、季節プレビューが1つです。
 
-| 設定             | 内容                                                                                              |
-| :--------------- | :------------------------------------------------------------------------------------------------ |
-| 通知イベント     | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果）                              |
-| 閾値             | 完了を鳴らすまでの処理中の長さ（分）                                                              |
-| 通知方法         | 音のみ／メッセージのみ／両方                                                                      |
-| 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け） |
-| 季節プレビュー   | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                        |
-| ウィスパーモード | 設定した時間帯は、音が抑えめになり、代わりに画面の縁が光ります                                    |
+| 設定             | 内容                                                                                                                                               |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 通知イベント     | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果）                                                                               |
+| 閾値             | 完了を鳴らすまでの処理中の長さ（分）                                                                                                               |
+| 通知方法         | 音のみ／メッセージのみ／両方                                                                                                                       |
+| 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                  |
+| 季節プレビュー   | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                         |
+| ウィスパーモード | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。時間帯で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |
 
 テストボタンで、音と通知の見本を確認できます。
 
