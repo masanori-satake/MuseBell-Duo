@@ -615,6 +615,22 @@
   }
 
   function unreadCount() {
+    // Primary signal: the chat list's unread dots. Each dot is a span with
+    // a stable data-testid and aria-hidden="true" — it carries no label,
+    // which is why the original label-based count read 0 forever once the
+    // UI settled on this markup (real-machine check, 2026-12-02). One dot
+    // means one chat with unread activity, so counting dots is the count.
+    const dots = document.querySelectorAll(
+      '[data-testid="hatch-chat-switcher-unread-indicator"]',
+    );
+    if (dots.length > 0) {
+      let total = 0;
+      dots.forEach((el) => {
+        if (isVisible(el)) total += 1;
+      });
+      return total;
+    }
+    // Fallback: labelled badges (older markup, or a numeric badge UI).
     let total = 0;
     const labelled = document.querySelectorAll(
       '[aria-label*="unread" i], [aria-label*="未読"]',

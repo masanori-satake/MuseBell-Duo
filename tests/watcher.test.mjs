@@ -390,6 +390,37 @@ test("an unread-count increase rings the background-chat bell", async () => {
   );
 });
 
+test("unread dots (data-testid, no label) ring the background-chat bell", async () => {
+  const w = loadWatcher();
+  const dot = () =>
+    el("span", { "data-testid": "hatch-chat-switcher-unread-indicator" });
+  w.body.appendChild(dot());
+  await flush();
+  await flush();
+  w.body.appendChild(dot());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("unread dots take precedence over labelled badges", async () => {
+  const w = loadWatcher();
+  const dot = el("span", {
+    "data-testid": "hatch-chat-switcher-unread-indicator",
+  });
+  w.body.appendChild(dot);
+  w.body.appendChild(el("span", { "aria-label": "3 unread chats" }));
+  await flush();
+  await flush();
+  // Raising only the label must not ring while dots are the live signal.
+  const badge = w.body.querySelector('[aria-label*="unread"]');
+  badge.setAttribute("aria-label", "9 unread chats");
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
 test("an edit form with the input beside the button row does not ring", async () => {
   const w = loadWatcher();
   const form = el("form", {}, "", [
