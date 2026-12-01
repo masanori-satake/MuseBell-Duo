@@ -35,7 +35,7 @@
     ja: {
       approvalTitle: "Muse が入力を待っています",
       approvalMessage: "承認や確認が必要な表示が出ています。",
-      completionTitle: "Muse の応答が完了しました",
+      completionTitle: "Museからの投稿がありました",
       completionMessage: "長い処理が終わり、次のコメントが出ました。",
       sidechatTitle: "別のチャットに動きがあります",
       sidechatMessage: "別のチャットに新しい投稿が届いています。",
@@ -45,7 +45,7 @@
     en: {
       approvalTitle: "Muse is waiting for your input",
       approvalMessage: "An approval or confirmation prompt is showing.",
-      completionTitle: "Muse finished replying",
+      completionTitle: "New post from Claude",
       completionMessage: "A long-running reply has completed.",
       sidechatTitle: "Activity in a background chat",
       sidechatMessage: "A new post arrived in another chat.",
