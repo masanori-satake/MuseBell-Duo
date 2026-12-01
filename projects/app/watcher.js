@@ -257,7 +257,9 @@
   }
 
   function playMelody(ctx, melody) {
-    let at = ctx.currentTime + 0.03;
+    const startAt = ctx.currentTime + 0.03;
+    let at = startAt;
+    let lastDur = 0;
     for (const [midi, beats] of melody.notes) {
       const freq = 440 * Math.pow(2, (midi - 69) / 12);
       const dur = Math.max(0.5, beats * melody.tempo * 2.2);
@@ -265,7 +267,9 @@
       else
         playTone(ctx, freq, at, dur, melody.pluck ? 0.16 : 0.19, !!melody.bell);
       at += beats * melody.tempo;
+      lastDur = dur;
     }
+    return at - startAt + lastDur;
   }
 
   function playRingSound() {
@@ -282,8 +286,7 @@
     if (!ctx) return;
     const season = currentSeason();
     if (season && season.melody) {
-      playMelody(ctx, season.melody);
-      return;
+      return playMelody(ctx, season.melody);
     }
     const now = ctx.currentTime;
     // Two strikes of a small bell: fundamental + a higher partial, quick decay.
@@ -321,13 +324,14 @@
       osc.stop(start2 + 0.8);
     }, 180);
     gainScale = 1;
+    return 1.1;
   }
 
   // Ring count: a single ring is easy to miss, so the sound (never
   // the toast) may repeat a few seconds apart. The repeats stop as
   // soon as the user is back: any key or click in the window, the
   // attention state clearing, or a newer ring replacing this one.
-  const RING_REPEAT_MS = 2800;
+  const RING_GAP_MS = 900;
   let repeatTimers = [];
   let ringGeneration = 0;
   function cancelRingRepeats() {
@@ -337,17 +341,25 @@
   }
   function ring() {
     cancelRingRepeats();
-    playRingSound();
     const count = settings.ringCount;
-    if (!Number.isFinite(count) || count <= 1) return;
+    let left = Number.isFinite(count) ? count - 1 : 0;
     const gen = ringGeneration;
-    for (let i = 1; i < count; i++) {
-      const id = window.setTimeout(() => {
-        if (gen !== ringGeneration) return;
-        playRingSound();
-      }, i * RING_REPEAT_MS);
+    const step = () => {
+      // Repeats wait until the previous ring has actually finished
+      // (a temple bell tolls for seconds) plus a breath of silence.
+      const durSec = playRingSound() || 1;
+      if (left <= 0) return;
+      left -= 1;
+      const id = window.setTimeout(
+        () => {
+          if (gen !== ringGeneration) return;
+          step();
+        },
+        durSec * 1000 + RING_GAP_MS,
+      );
       repeatTimers.push(id);
-    }
+    };
+    step();
   }
   document.addEventListener("pointerdown", cancelRingRepeats, true);
   document.addEventListener("keydown", cancelRingRepeats, true);

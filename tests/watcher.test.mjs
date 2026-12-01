@@ -481,12 +481,15 @@ test("the sound repeats per ring count; the toast goes once", async () => {
     env.events.filter((e) => e.type === "musebell:rang").length;
   assert.equal(rang(), 1);
   assert.equal(env.notifyMessages().length, 1);
+  // Repeats are chained: one timer at a time, scheduled after the
+  // previous ring's length (fallback 1s without audio) plus a gap.
   assert.deepEqual(
     timers.map((t) => t.ms),
-    [2800, 5600],
+    [1900],
   );
   timers[0].fn();
   assert.equal(rang(), 2);
+  assert.equal(timers.length, 2);
   timers[1].fn();
   assert.equal(rang(), 3);
   assert.equal(env.notifyMessages().length, 1);
