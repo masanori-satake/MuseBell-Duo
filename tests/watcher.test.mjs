@@ -526,7 +526,7 @@ test("whisper mode scales the ring gain down", async () => {
   );
 });
 
-test("the wait threshold is clamped to 1..120", async () => {
+test("the wait threshold is capped at 120", async () => {
   const over = loadWatcher({ settings: { thresholdMinutes: 30000 } });
   await flush();
   assert.equal(over.bell.getSettings().thresholdMinutes, 120);
@@ -536,4 +536,7 @@ test("the wait threshold is clamped to 1..120", async () => {
   const bad = loadWatcher({ settings: { thresholdMinutes: 0 } });
   await flush();
   assert.equal(bad.bell.getSettings().thresholdMinutes, 3);
+  const tiny = loadWatcher({ settings: { thresholdMinutes: 0.5 } });
+  await flush();
+  assert.equal(tiny.bell.getSettings().thresholdMinutes, 0.5);
 });

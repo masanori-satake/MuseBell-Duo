@@ -137,7 +137,7 @@
       // to disable completion alerts silently.
       thresholdMinutes:
         Number.isFinite(raw.thresholdMinutes) && raw.thresholdMinutes > 0
-          ? Math.min(120, Math.max(1, raw.thresholdMinutes))
+          ? Math.min(120, raw.thresholdMinutes)
           : DEFAULT_SETTINGS.thresholdMinutes,
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
