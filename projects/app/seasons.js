@@ -439,7 +439,14 @@
       bellStroke: "#C9A227",
       badge: TEMPLE_BELL,
       badgeStyle: "bottom:-7px;right:-6px;",
-      melody: { tempo: 0.65, bell: true, notes: [[43, 4]] },
+      melody: {
+        tempo: 1.0,
+        temple: true,
+        notes: [
+          [55, 1.6],
+          [55, 2.4],
+        ],
+      },
     },
     // Anytime costumes: no calendar date (range: null), so Auto never
     // picks them — they exist to be chosen and kept, which is half the

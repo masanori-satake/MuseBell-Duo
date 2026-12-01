@@ -150,12 +150,31 @@
     }
   }
 
+  // A temple-bell voice: a low fundamental alone is inaudible on small
+  // laptop speakers (verified on a Chromebook), so the toll carries the
+  // bright inharmonic partials of a real bell strike — those are what
+  // the ear actually notices.
+  const TEMPLE_PARTIALS = [
+    [1, 1, 1],
+    [2.02, 0.57, 0.71],
+    [2.74, 0.43, 0.48],
+    [3.76, 0.3, 0.31],
+    [5.4, 0.18, 0.19],
+  ];
+  function playTempleTone(ctx, freq, start, dur, gain) {
+    for (const [ratio, g, d] of TEMPLE_PARTIALS) {
+      playTone(ctx, freq * ratio, start, dur * d, gain * g, false);
+    }
+  }
+
   function playMelody(ctx, melody) {
     let at = ctx.currentTime + 0.03;
     for (const [midi, beats] of melody.notes) {
       const freq = 440 * Math.pow(2, (midi - 69) / 12);
       const dur = Math.max(0.5, beats * melody.tempo * 2.2);
-      playTone(ctx, freq, at, dur, melody.pluck ? 0.16 : 0.19, !!melody.bell);
+      if (melody.temple) playTempleTone(ctx, freq, at, dur, 0.3);
+      else
+        playTone(ctx, freq, at, dur, melody.pluck ? 0.16 : 0.19, !!melody.bell);
       at += beats * melody.tempo;
     }
   }
