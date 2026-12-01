@@ -32,10 +32,11 @@ test("halloween runs Oct 16-31, not just the 31st", () => {
   assert.equal(id(2026, 10, 15, "ja"), null);
 });
 
-test("valentine is shared, Feb 14 only", () => {
+test("valentine is shared, Feb 7-14", () => {
   assert.equal(id(2027, 2, 14, "ja"), "valentine");
-  assert.equal(id(2027, 2, 14, "en"), "valentine");
-  assert.equal(id(2027, 2, 13, "en"), null);
+  assert.equal(id(2027, 2, 7, "en"), "valentine");
+  assert.equal(id(2027, 2, 6, "en"), null);
+  assert.equal(id(2027, 2, 15, "en"), null);
 });
 
 test("japanese set: new year, hina, sakura, kodomo, tanabata, tsukimi", () => {
@@ -43,9 +44,12 @@ test("japanese set: new year, hina, sakura, kodomo, tanabata, tsukimi", () => {
   assert.equal(id(2027, 1, 3, "ja"), "newyear-ja");
   assert.equal(id(2027, 1, 4, "ja"), null);
   assert.equal(id(2027, 3, 3, "ja"), "hina");
+  assert.equal(id(2027, 2, 25, "ja"), "hina");
   assert.equal(id(2027, 4, 1, "ja"), "sakura");
   assert.equal(id(2027, 5, 5, "ja"), "kodomo");
+  assert.equal(id(2027, 4, 30, "ja"), "kodomo");
   assert.equal(id(2027, 7, 7, "ja"), "tanabata");
+  assert.equal(id(2027, 7, 3, "ja"), "tanabata");
   assert.equal(id(2026, 9, 18, "ja"), "tsukimi");
   // The same dates are not seasons in English.
   assert.equal(id(2027, 3, 3, "en"), null);
@@ -54,6 +58,7 @@ test("japanese set: new year, hina, sakura, kodomo, tanabata, tsukimi", () => {
 
 test("english set: new year and easter", () => {
   assert.equal(id(2027, 1, 1, "en"), "newyear-en");
+  assert.equal(id(2026, 12, 31, "en"), "newyear-en");
   assert.equal(id(2027, 1, 2, "en"), null);
   // Easter Sunday: 2025-04-20 and 2026-04-05 (known dates).
   assert.equal(easterSunday(2025).getMonth(), 3);

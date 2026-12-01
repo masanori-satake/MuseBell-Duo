@@ -38,7 +38,7 @@
   const HEART_FLOAT =
     '<svg viewBox="0 0 24 24" fill="#E86A8A"><path d="M12 21s-7.5-4.9-9.8-9.2C.6 8.6 2.6 5 6.1 5c2 0 3.4 1.1 4.2 2.3h3.4C14.5 6.1 15.9 5 17.9 5c3.5 0 5.5 3.6 3.9 6.8C19.5 16.1 12 21 12 21z" transform="scale(0.92) translate(1,0)"/></svg>';
 
-  // range: [startMonth, startDay, endMonth, endDay] within one year,
+  // range: [startMonth, startDay, endMonth, endDay] (may cross the year),
   // or the string "easter" (Easter Sunday +/- 1 day, by computus).
   // melody: { tempo (seconds per beat), bell (add the bell partial),
   // pluck (shorter decay), notes: [midiNote, beats][] }.
@@ -68,7 +68,7 @@
       id: "newyear-en",
       name: { ja: "New Year（英語）", en: "New Year" },
       locales: ["en"],
-      range: [1, 1, 1, 1],
+      range: [12, 31, 1, 1],
       bg: "#1E4A7A",
       badge: CONFETTI,
       badgeStyle: "top:-8px;right:-7px;",
@@ -88,7 +88,7 @@
       id: "valentine",
       name: { ja: "バレンタイン", en: "Valentine's Day" },
       locales: ["ja", "en"],
-      range: [2, 14, 2, 14],
+      range: [2, 7, 2, 14],
       bg: "#C24E6D",
       badge: HEART_BADGE,
       badgeStyle: "bottom:-6px;right:-7px;",
@@ -105,7 +105,7 @@
       id: "hina",
       name: { ja: "ひな祭り", en: "Hinamatsuri" },
       locales: ["ja"],
-      range: [3, 3, 3, 3],
+      range: [2, 21, 3, 3],
       bg: "#D9819B",
       badge: FLOWER,
       badgeStyle: "top:-7px;right:-6px;",
@@ -162,7 +162,7 @@
       id: "kodomo",
       name: { ja: "こどもの日", en: "Children's Day" },
       locales: ["ja"],
-      range: [5, 5, 5, 5],
+      range: [4, 29, 5, 5],
       bg: "#4E7FC4",
       badge: CARP,
       badgeStyle: "top:-21px;left:50%;margin-left:-26px;",
@@ -181,7 +181,7 @@
       id: "tanabata",
       name: { ja: "七夕", en: "Tanabata" },
       locales: ["ja"],
-      range: [7, 7, 7, 7],
+      range: [7, 1, 7, 7],
       bg: "#14264C",
       badge: STAR,
       badgeStyle: "top:-7px;right:-6px;",
@@ -295,9 +295,11 @@
     const [sm, sd, em, ed] = season.range;
     const m = date.getMonth() + 1;
     const d = date.getDate();
-    return (
-      (m > sm || (m === sm && d >= sd)) && (m < em || (m === em && d <= ed))
-    );
+    const afterStart = m > sm || (m === sm && d >= sd);
+    const beforeEnd = m < em || (m === em && d <= ed);
+    // A range can cross the year boundary (Dec 31 -> Jan 1).
+    if (sm > em || (sm === em && sd > ed)) return afterStart || beforeEnd;
+    return afterStart && beforeEnd;
   }
 
   function seasonFor(date, lang) {
