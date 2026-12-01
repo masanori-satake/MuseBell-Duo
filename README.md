@@ -47,7 +47,7 @@ Open the floating bell button at the bottom-right of the Muse page. The settings
 | Setting        | What it does                                                                                                                                                                           |
 | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Events         | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                       |
-| Threshold      | How long Muse must be busy before a completion rings (minutes)                                                                                                                         |
+| Threshold      | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                               |
 | Delivery       | Sound only, message (OS notification) only, or both                                                                                                                                    |
 | Rings          | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                           |
 | Send key       | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users)                                                                          |
@@ -125,7 +125,7 @@ Muse のページ右下の呼び鈴ボタンから開きます。設定は次の
 | 設定             | 内容                                                                                                                                               |
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 通知イベント     | どの瞬間に鳴らすか（承認・入力／長い待機の完了／別のチャットへの投稿）                                                                             |
-| 閾値             | 完了を鳴らすまでの処理中の長さ（分）                                                                                                               |
+| 閾値             | 完了を鳴らすまでの処理中の長さ（分、1〜120）                                                                                                       |
 | 通知方法         | 音のみ／メッセージのみ／両方                                                                                                                       |
 | 鳴動回数         | 音を鳴らす回数（1回／2回／3回）。メッセージは1回だけ。気づいて戻ってきたら繰り返しは止まります                                                     |
 | 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                  |

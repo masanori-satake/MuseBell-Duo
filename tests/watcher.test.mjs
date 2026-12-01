@@ -525,3 +525,15 @@ test("whisper mode scales the ring gain down", async () => {
     `whisper peak ${soft[0]} should be well below normal ${loud[0]}`,
   );
 });
+
+test("the wait threshold is clamped to 1..120", async () => {
+  const over = loadWatcher({ settings: { thresholdMinutes: 30000 } });
+  await flush();
+  assert.equal(over.bell.getSettings().thresholdMinutes, 120);
+  const ok = loadWatcher({ settings: { thresholdMinutes: 45 } });
+  await flush();
+  assert.equal(ok.bell.getSettings().thresholdMinutes, 45);
+  const bad = loadWatcher({ settings: { thresholdMinutes: 0 } });
+  await flush();
+  assert.equal(bad.bell.getSettings().thresholdMinutes, 3);
+});

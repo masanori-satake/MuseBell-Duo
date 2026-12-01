@@ -133,9 +133,11 @@
       return structuredClone(DEFAULT_SETTINGS);
     return {
       events: { ...DEFAULT_SETTINGS.events, ...(raw.events || {}) },
+      // Capped at 120: a stray extra digit (30000) must not be able
+      // to disable completion alerts silently.
       thresholdMinutes:
         Number.isFinite(raw.thresholdMinutes) && raw.thresholdMinutes > 0
-          ? raw.thresholdMinutes
+          ? Math.min(120, Math.max(1, raw.thresholdMinutes))
           : DEFAULT_SETTINGS.thresholdMinutes,
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
