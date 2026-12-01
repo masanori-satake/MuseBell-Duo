@@ -29,6 +29,8 @@
       both: "音とメッセージ",
       sound: "音のみ",
       toast: "メッセージのみ",
+      season: "季節プレビュー",
+      seasonAuto: "自動（カレンダー）",
       test: "通知テスト",
       note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
       open: "MuseBell-Duo の設定を開く",
@@ -48,6 +50,8 @@
       both: "Sound and notification",
       sound: "Sound only",
       toast: "Notification only",
+      season: "Season preview",
+      seasonAuto: "Auto (calendar)",
       test: "Test notification",
       note: "Settings are stored only on this device. Nothing is sent anywhere.",
       open: "Open MuseBell-Duo settings",
@@ -87,6 +91,19 @@
     @keyframes mb-pulse {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.3; }
+    }
+    .fab .badge {
+      position: absolute; pointer-events: none; line-height: 0;
+    }
+    .fab .heart {
+      position: absolute; left: 50%; top: -4px; width: 16px; height: 16px;
+      margin-left: -8px; opacity: 0; pointer-events: none; line-height: 0;
+    }
+    .fab .heart.go { animation: mb-heart-float 1.4s ease-out forwards; }
+    @keyframes mb-heart-float {
+      0% { opacity: 0; transform: translateY(0) scale(.6); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-34px) scale(1.15); }
     }
     .fabWrap { position: relative; margin-left: auto; width: 46px; }
     .panel {
@@ -209,6 +226,25 @@
   });
   body.appendChild(skSelect);
 
+  const snSub = document.createElement("div");
+  snSub.className = "sub";
+  snSub.textContent = L.season;
+  body.appendChild(snSub);
+  const snSelect = document.createElement("select");
+  const autoOpt = document.createElement("option");
+  autoOpt.value = "auto";
+  autoOpt.textContent = L.seasonAuto;
+  snSelect.appendChild(autoOpt);
+  if (bell.seasons) {
+    bell.seasons.SEASONS.forEach((season) => {
+      const opt = document.createElement("option");
+      opt.value = season.id;
+      opt.textContent = season.name[lang];
+      snSelect.appendChild(opt);
+    });
+  }
+  body.appendChild(snSelect);
+
   const testBtn = document.createElement("button");
   testBtn.className = "test";
   testBtn.type = "button";
@@ -227,13 +263,58 @@
   fab.type = "button";
   fab.title = L.open;
   fab.setAttribute("aria-label", L.open);
-  fab.innerHTML =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" ' +
+  fabWrap.appendChild(fab);
+
+  const BELL_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="STROKE" stroke-width="1.8" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/>' +
-    '<path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>' +
-    '<span class="dot"></span>';
-  fabWrap.appendChild(fab);
+    '<path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
+
+  // Dress the button for a season: background colour, an optional badge
+  // (Santa hat, carp streamer, rabbit ears...), or a pumpkin face in
+  // place of the bell glyph. The state dot is rebuilt each time; its
+  // look comes from the fab's armed/attention classes, which survive.
+  let currentSeasonDef = null;
+  function applySeason(id) {
+    const season = id && bell.seasons ? bell.seasons.seasonById(id) : null;
+    currentSeasonDef = season;
+    fab.style.background = season ? season.bg : "";
+    let html = "";
+    if (season && season.face) {
+      html +=
+        '<span class="badge" style="top:12px;left:50%;margin-left:-15px;">' +
+        season.face +
+        "</span>";
+    } else {
+      html += BELL_SVG.replace(
+        "STROKE",
+        season && season.bellStroke ? season.bellStroke : "#fff",
+      );
+    }
+    html += '<span class="dot"></span>';
+    if (season && season.badge) {
+      html +=
+        '<span class="badge" style="' +
+        season.badgeStyle +
+        '">' +
+        season.badge +
+        "</span>";
+    }
+    if (season && season.heart && bell.seasons) {
+      html += '<span class="heart">' + bell.seasons.heartSvg + "</span>";
+    }
+    fab.innerHTML = html;
+  }
+  window.addEventListener("musebell:season", (e) => applySeason(e.detail.id));
+  window.addEventListener("musebell:rang", () => {
+    if (!currentSeasonDef || !currentSeasonDef.heart) return;
+    const heart = fab.querySelector(".heart");
+    if (!heart) return;
+    heart.classList.remove("go");
+    void heart.offsetWidth;
+    heart.classList.add("go");
+  });
 
   wrap.appendChild(panel);
   wrap.appendChild(fabWrap);
@@ -250,6 +331,7 @@
     skSelect.value = ["off", "ctrl", "alt"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
+    snSelect.value = s.seasonPreview || "auto";
   }
 
   function currentFromUi() {
@@ -267,6 +349,7 @@
           : base.thresholdMinutes,
       delivery: dlSelect.value,
       enterGuard: skSelect.value,
+      seasonPreview: snSelect.value,
     };
   }
 
@@ -286,6 +369,7 @@
     thInput,
     dlSelect,
     skSelect,
+    snSelect,
   ].forEach((el) => {
     el.addEventListener("change", save);
   });
@@ -309,7 +393,10 @@
   window.addEventListener("musebell:armed", (e) => applyArmed(e.detail.active));
   applyArmed(bell.isArmed());
 
-  bell.ready.then(() => render(bell.getSettings()));
+  bell.ready.then(() => {
+    render(bell.getSettings());
+    applySeason(bell.getSeasonId());
+  });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[bell.storageKey])
       render(bell.getSettings());

@@ -16,6 +16,7 @@
     thresholdMinutes: 3,
     delivery: "both", // 'sound' | 'toast' | 'both'
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
+    seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
   };
 
   const STRINGS = {
@@ -62,6 +63,12 @@
       enterGuard: ["ctrl", "alt"].includes(raw.enterGuard)
         ? raw.enterGuard
         : "off",
+      seasonPreview:
+        raw.seasonPreview === "auto" ||
+        (globalThis.MuseBellSeasons &&
+          globalThis.MuseBellSeasons.seasonById(raw.seasonPreview))
+          ? raw.seasonPreview
+          : "auto",
     };
   }
 
@@ -75,6 +82,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[STORAGE_KEY]) {
       settings = mergeSettings(changes[STORAGE_KEY].newValue);
+      refreshSeason();
     }
   });
 
@@ -92,9 +100,76 @@
   window.addEventListener("pointerdown", ensureAudio, { passive: true });
   window.addEventListener("keydown", ensureAudio);
 
+  // ---- Seasons (costume + melody; data in seasons.js) ----
+  // The panel dresses the floating button for the active season; the
+  // season follows the calendar, or the preview picked in the settings
+  // panel so any season can be tried without touching the clock.
+  function currentSeason() {
+    const seasons = globalThis.MuseBellSeasons;
+    if (!seasons) return null;
+    if (settings.seasonPreview !== "auto")
+      return seasons.seasonById(settings.seasonPreview);
+    return seasons.seasonFor(new Date(), lang);
+  }
+
+  let seasonId = null;
+  let seasonKnown = false;
+  function refreshSeason() {
+    const season = currentSeason();
+    const id = season ? season.id : null;
+    if (seasonKnown && id === seasonId) return;
+    seasonKnown = true;
+    seasonId = id;
+    window.dispatchEvent(
+      new CustomEvent("musebell:season", { detail: { id } }),
+    );
+  }
+
+  function playTone(ctx, freq, start, dur, gain, partial) {
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+    if (partial) {
+      const osc2 = ctx.createOscillator();
+      const amp2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.value = freq * 1.498;
+      amp2.gain.setValueAtTime(0.0001, start);
+      amp2.gain.exponentialRampToValueAtTime(gain * 0.45, start + 0.012);
+      amp2.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.8);
+      osc2.connect(amp2).connect(ctx.destination);
+      osc2.start(start);
+      osc2.stop(start + dur);
+    }
+  }
+
+  function playMelody(ctx, melody) {
+    let at = ctx.currentTime + 0.03;
+    for (const [midi, beats] of melody.notes) {
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const dur = Math.max(0.5, beats * melody.tempo * 2.2);
+      playTone(ctx, freq, at, dur, melody.pluck ? 0.16 : 0.19, !!melody.bell);
+      at += beats * melody.tempo;
+    }
+  }
+
   function ring() {
+    // The panel floats a small heart on ring in heart seasons.
+    window.dispatchEvent(new CustomEvent("musebell:rang"));
     const ctx = ensureAudio();
     if (!ctx) return;
+    const season = currentSeason();
+    if (season && season.melody) {
+      playMelody(ctx, season.melody);
+      return;
+    }
     const now = ctx.currentTime;
     // Two strikes of a small bell: fundamental + a higher partial, quick decay.
     [
@@ -186,6 +261,11 @@
     isArmed: () => armed,
     ready: settingsReady,
     getSettings: () => settings,
+    getSeasonId: () => {
+      const season = currentSeason();
+      return season ? season.id : null;
+    },
+    seasons: globalThis.MuseBellSeasons || null,
     storageKey: STORAGE_KEY,
     defaults: DEFAULT_SETTINGS,
     strings: t,
@@ -485,6 +565,7 @@
   }
 
   function sweep() {
+    refreshSeason();
     // Completion: busy -> idle after at least the threshold.
     const busy = isBusy();
     const now = Date.now();
