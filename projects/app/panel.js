@@ -30,7 +30,7 @@
       sound: "音のみ",
       toast: "メッセージのみ",
       season: "季節プレビュー",
-      seasonAuto: "季節のおまかせ",
+      seasonAuto: "季節のおまかせ（自動）",
       test: "通知テスト",
       note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
       open: "MuseBell-Duo の設定を開く",
