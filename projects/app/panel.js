@@ -471,6 +471,22 @@
     if (panel.classList.contains("open")) render(bell.getSettings());
   });
 
+  // Light dismiss: clicking anywhere outside the extension's own
+  // surface closes the panel. Clicks inside the (closed) shadow
+  // tree retarget to the host element, so they count as inside.
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!panel.classList.contains("open")) return;
+      if (e.target === host) return;
+      panel.classList.remove("open");
+    },
+    true,
+  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") panel.classList.remove("open");
+  });
+
   function applyAttention(active) {
     fab.classList.toggle("attention", !!active);
   }
