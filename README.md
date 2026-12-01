@@ -50,7 +50,7 @@ Open the floating bell button at the bottom-right of the Muse page. Four setting
 | Threshold      | How long Muse must be busy before a completion rings (minutes)                                                |
 | Delivery       | Sound only, message (OS notification) only, or both                                                           |
 | Send key       | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users) |
-| Season preview | Follow the seasons, or pick a season to dress the button and ring its melody anytime                             |
+| Season preview | Follow the seasons, or pick a season to dress the button and ring its melody anytime                          |
 
 A test button lets you hear and see a sample notification.
 
