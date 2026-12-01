@@ -15,13 +15,13 @@
 
 ## English
 
-A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — with a sound or message notification — when it is your turn: when an approval or input prompt appears, when a long-running reply finally finishes, or when a result lands in a background chat. It never approves anything for you; it just makes sure you notice.
+A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — with a sound or message notification — when it is your turn: when an approval or input prompt appears, when a long wait finally ends, or when a post lands in another chat. It never approves anything for you; it just makes sure you notice.
 
 <a id="overview"></a>
 
 ## Overview
 
-Muse sometimes takes a long time to finish a task. While it works, you have to keep one eye on its window: an approval card may be waiting (and can time out), a long reply may have finished, or a side chat may have received a result — signalled only by a small blue dot you notice only when you happen to look. MuseBell-Duo turns those moments into a bell you can hear and a notification you can click, so you can look away and come back exactly when you are needed, even while you concentrate on other work.
+Muse sometimes takes a long time to finish a task. While it works, you have to keep one eye on its window: an approval card may be waiting (and can time out), a long wait may have ended, or a post may have landed in another chat — signaled only by a small blue dot, easy to miss until you look. MuseBell-Duo turns those moments into a bell you can hear and a notification you can click, so you can look away and come back exactly when you are needed, even while you concentrate on other work.
 
 The Muse app usually runs as an installed PWA window, which has no browser toolbar — so this extension has no popup. Its only visible surface is a small floating button on the Muse page itself, opening the settings panel. Watching and notifying happen invisibly in the background.
 
@@ -30,23 +30,23 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 ## Features
 
 - **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately.
-- **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the reply lands are you called.
-- **Background chat alerts** — when something changes in another chat, you are called even if the main chat is in front of you.
+- **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the post lands are you called.
+- **Background chat alerts** — when a post lands in another chat, you are called even while you are looking at the main chat.
 - **Standing guard, visibly** — once a busy period passes your threshold, the dot on the bell button blinks amber: a completion ring is now promised, so you can leave the screen and still be called when it finishes.
 - **Sound or message notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
 - **Enter guard (optional)** — for IME users, whose Enter both confirms a conversion and sends: make Ctrl+Enter or Alt+Enter the send key, and plain Enter just inserts a newline. No more accidental sends.
-- **Seasonal costumes and melodies** — on calendar days the bell button dresses up (a Santa hat at Christmas, a pumpkin face at Halloween) and the ring becomes a short seasonal melody. The set follows your UI language: the Japanese calendar (New Year kagami-mochi, cherry blossom, Tanabata, moon viewing…) or Western events (Valentine's Day, Easter…). On Valentine's Day a small heart floats up when the bell rings. Pick any season in the settings to try it anytime — no waiting for the day, no changing your clock.
+- **Seasonal costumes and melodies** — on seasonal days the bell button dresses up (a Santa hat at Christmas, a pumpkin face at Halloween) and the ring becomes a short seasonal melody. The set follows your UI language: the Japanese calendar (New Year kagami-mochi, cherry blossom, Tanabata, moon viewing…) or Western events (Valentine's Day, Easter…). On Valentine's Day a small heart floats up when the bell rings. Pick any season in the settings to try it anytime — no waiting for the day, no changing your clock.
 - **100% local, zero tracking** — the extension only observes the Muse page in your own browser. Nothing is collected or sent anywhere.
 
 <a id="settings"></a>
 
 ## Settings
 
-Open the floating bell button at the bottom-right of the Muse page. Four settings, plus a season preview:
+Open the floating bell button at the bottom-right of the Muse page. The settings are as follows:
 
 | Setting        | What it does                                                                                                                                                                           |
 | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Events         | Which moments ring: approval/input, long-reply completion, background chat results                                                                                                     |
+| Events         | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                       |
 | Threshold      | How long Muse must be busy before a completion rings (minutes)                                                                                                                         |
 | Delivery       | Sound only, message (OS notification) only, or both                                                                                                                                    |
 | Rings          | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                           |
