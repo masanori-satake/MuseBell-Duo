@@ -15,6 +15,7 @@
     events: { approval: true, completion: true, sidechat: true },
     thresholdMinutes: 3,
     delivery: "both", // 'sound' | 'toast' | 'both'
+    ringCount: 1, // times the sound rings (the toast is sent once)
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
     seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
     // Whisper mode: while on, the ring is softer and the panel
@@ -139,6 +140,9 @@
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
         : DEFAULT_SETTINGS.delivery,
+      ringCount: [1, 2, 3].includes(raw.ringCount)
+        ? raw.ringCount
+        : DEFAULT_SETTINGS.ringCount,
       enterGuard: ["ctrl", "alt"].includes(raw.enterGuard)
         ? raw.enterGuard
         : "off",
@@ -264,7 +268,7 @@
     }
   }
 
-  function ring() {
+  function playRingSound() {
     // Whisper mode: the ring is softer (the strike partials stay, so
     // it remains noticeable) and the panel answers with light.
     const whisper = isWhisperActive();
@@ -319,6 +323,35 @@
     gainScale = 1;
   }
 
+  // Ring count: a single ring is easy to miss, so the sound (never
+  // the toast) may repeat a few seconds apart. The repeats stop as
+  // soon as the user is back: any key or click in the window, the
+  // attention state clearing, or a newer ring replacing this one.
+  const RING_REPEAT_MS = 2800;
+  let repeatTimers = [];
+  let ringGeneration = 0;
+  function cancelRingRepeats() {
+    ringGeneration += 1;
+    for (const id of repeatTimers) window.clearTimeout(id);
+    repeatTimers = [];
+  }
+  function ring() {
+    cancelRingRepeats();
+    playRingSound();
+    const count = settings.ringCount;
+    if (!Number.isFinite(count) || count <= 1) return;
+    const gen = ringGeneration;
+    for (let i = 1; i < count; i++) {
+      const id = window.setTimeout(() => {
+        if (gen !== ringGeneration) return;
+        playRingSound();
+      }, i * RING_REPEAT_MS);
+      repeatTimers.push(id);
+    }
+  }
+  document.addEventListener("pointerdown", cancelRingRepeats, true);
+  document.addEventListener("keydown", cancelRingRepeats, true);
+
   // After the extension is reloaded or updated, content scripts still
   // running in an open page are orphaned: chrome.* calls then throw
   // synchronously ("Extension context invalidated") instead of returning
@@ -349,6 +382,7 @@
   function setAttention(active) {
     if (attention === active) return;
     attention = active;
+    if (!active) cancelRingRepeats();
     window.dispatchEvent(
       new CustomEvent("musebell:attention", { detail: { active } }),
     );

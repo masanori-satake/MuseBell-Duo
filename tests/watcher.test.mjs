@@ -145,7 +145,7 @@ class El extends ElementStub {
   }
 }
 
-function loadWatcher({ settings } = {}) {
+function loadWatcher({ settings, timers } = {}) {
   const root = new El("html");
   const body = root.appendChild(new El("body"));
   const messages = [];
@@ -163,7 +163,16 @@ function loadWatcher({ settings } = {}) {
       events.push(e);
       return true;
     },
-    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    setTimeout: (fn, ms) => {
+      if (timers) {
+        timers.push({ fn, ms });
+        return timers.length;
+      }
+      return setTimeout(fn, ms);
+    },
+    clearTimeout: (id) => {
+      if (timers && timers[id - 1]) timers[id - 1].fn = () => {};
+    },
     setInterval: (fn) => {
       intervalCallback = fn;
       return 1;
@@ -417,4 +426,45 @@ test("whisper active state is the stored switch", async () => {
   const off = loadWatcher({ settings: {} });
   await flush();
   assert.equal(off.bell.isWhisperActive(), false);
+});
+
+test("ring count is merged from settings and defaults to 1", async () => {
+  const three = loadWatcher({ settings: { ringCount: 3 } });
+  await flush();
+  assert.equal(three.bell.getSettings().ringCount, 3);
+  const bad = loadWatcher({ settings: { ringCount: 9 } });
+  await flush();
+  assert.equal(bad.bell.getSettings().ringCount, 1);
+});
+
+test("the sound repeats per ring count; the toast goes once", async () => {
+  const timers = [];
+  const env = loadWatcher({ settings: { ringCount: 3 }, timers });
+  await flush();
+  env.bell.testNotify();
+  const rang = () =>
+    env.events.filter((e) => e.type === "musebell:rang").length;
+  assert.equal(rang(), 1);
+  assert.equal(env.notifyMessages().length, 1);
+  assert.deepEqual(
+    timers.map((t) => t.ms),
+    [2800, 5600],
+  );
+  timers[0].fn();
+  assert.equal(rang(), 2);
+  timers[1].fn();
+  assert.equal(rang(), 3);
+  assert.equal(env.notifyMessages().length, 1);
+});
+
+test("a new ring replaces pending repeats", async () => {
+  const timers = [];
+  const env = loadWatcher({ settings: { ringCount: 3 }, timers });
+  await flush();
+  env.bell.testNotify();
+  const first = timers.slice();
+  env.bell.testNotify();
+  first.forEach((t) => t.fn());
+  const rang = env.events.filter((e) => e.type === "musebell:rang").length;
+  assert.equal(rang, 2);
 });

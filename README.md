@@ -49,6 +49,7 @@ Open the floating bell button at the bottom-right of the Muse page. Four setting
 | Events         | Which moments ring: approval/input, long-reply completion, background chat results                                                                                                     |
 | Threshold      | How long Muse must be busy before a completion rings (minutes)                                                                                                                         |
 | Delivery       | Sound only, message (OS notification) only, or both                                                                                                                                    |
+| Rings          | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                           |
 | Send key       | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users)                                                                          |
 | Season preview | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                   |
 | Whisper mode   | A switch quiets the ring anytime (handy for a nap or a meeting); a schedule can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
@@ -126,6 +127,7 @@ Muse のページ右下の呼び鈴ボタンから開きます。設定は4つ�
 | 通知イベント     | どの瞬間に鳴らすか（承認・入力／長い応答の完了／別のチャットの結果）                                                                               |
 | 閾値             | 完了を鳴らすまでの処理中の長さ（分）                                                                                                               |
 | 通知方法         | 音のみ／メッセージのみ／両方                                                                                                                       |
+| 鳴動回数         | 音を鳴らす回数（1回／2回／3回）。メッセージは1回だけ。気づいて戻ってきたら繰り返しは止まります                                                     |
 | 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                  |
 | 季節プレビュー   | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                         |
 | ウィスパーモード | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。時間帯で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |

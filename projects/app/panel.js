@@ -22,6 +22,8 @@
       threshold: "完了通知の閾値（ぐるぐるが続いた時間）",
       minutes: "分以上",
       delivery: "通知方法",
+      ringCount: "鳴動回数",
+      ringOptions: ["1回", "2回", "3回"],
       sendKey: "送信キー",
       skOff: "Enter（通常）",
       skCtrl: "Ctrl+Enter",
@@ -45,6 +47,8 @@
       threshold: "Completion threshold (busy time)",
       minutes: "min or more",
       delivery: "Delivery",
+      ringCount: "Rings",
+      ringOptions: ["Once", "Twice", "3 times"],
       sendKey: "Send key",
       skOff: "Enter (default)",
       skCtrl: "Ctrl+Enter",
@@ -121,6 +125,8 @@
       font-size: 14px; font-weight: 600; letter-spacing: .02em;
     }
     .body { padding: 12px 14px 14px; font-size: 13px; }
+    .cols { display: flex; gap: 8px; }
+    .cols > div { flex: 1; min-width: 0; }
     .row { display: flex; align-items: flex-start; gap: 8px; margin: 9px 0; }
     .row input[type="checkbox"] { margin-top: 2px; accent-color: #1E4A7A; }
     .row label { line-height: 1.45; cursor: pointer; }
@@ -210,10 +216,12 @@
   thRow.appendChild(thUnit);
   body.appendChild(thRow);
 
+  const dlRow = document.createElement("div");
+  dlRow.className = "cols";
+  const dlCol = document.createElement("div");
   const dlSub = document.createElement("div");
   dlSub.className = "sub";
   dlSub.textContent = L.delivery;
-  body.appendChild(dlSub);
   const dlSelect = document.createElement("select");
   [
     ["both", L.both],
@@ -225,7 +233,21 @@
     opt.textContent = text;
     dlSelect.appendChild(opt);
   });
-  body.appendChild(dlSelect);
+  dlCol.append(dlSub, dlSelect);
+  const rcCol = document.createElement("div");
+  const rcSub = document.createElement("div");
+  rcSub.className = "sub";
+  rcSub.textContent = L.ringCount;
+  const rcSelect = document.createElement("select");
+  L.ringOptions.forEach((text, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i + 1);
+    opt.textContent = text;
+    rcSelect.appendChild(opt);
+  });
+  rcCol.append(rcSub, rcSelect);
+  dlRow.append(dlCol, rcCol);
+  body.appendChild(dlRow);
 
   const skSub = document.createElement("div");
   skSub.className = "sub";
@@ -400,6 +422,7 @@
     evSidechat.input.checked = !!s.events.sidechat;
     thInput.value = String(s.thresholdMinutes);
     dlSelect.value = s.delivery;
+    rcSelect.value = String(s.ringCount || 1);
     skSelect.value = ["off", "ctrl", "alt"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
@@ -424,6 +447,7 @@
           ? minutes
           : base.thresholdMinutes,
       delivery: dlSelect.value,
+      ringCount: Number(rcSelect.value) || 1,
       enterGuard: skSelect.value,
       seasonPreview: snSelect.value,
       whisper: {
@@ -456,6 +480,7 @@
     evSidechat.input,
     thInput,
     dlSelect,
+    rcSelect,
     skSelect,
     snSelect,
     wpSwitch,
