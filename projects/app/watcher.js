@@ -35,9 +35,9 @@
   const STRINGS = {
     ja: {
       approvalTitle: "Muse が入力を待っています",
-      approvalMessage: "承認や確認が必要な表示が出ています。",
+      approvalMessage: "承認や確認が必要になっています。",
       completionTitle: "Museからの投稿がありました",
-      completionMessage: "長い処理が終わり、次のコメントが出ました。",
+      completionMessage: "長い待機が終わりました。",
       sidechatTitle: "別のチャットに動きがあります",
       sidechatMessage: "別のチャットに新しい投稿が届いています。",
       testTitle: "MuseBell-Duo 通知テスト",
