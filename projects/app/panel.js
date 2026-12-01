@@ -66,6 +66,10 @@
     },
   }[lang];
 
+  const MOON_SVG_SM =
+    '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#1E4A7A"/></svg>';
+  const MOON_SVG =
+    '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#F2C14E"/></svg>';
   const host = document.createElement("div");
   host.id = "musebell-duo-root";
   const shadow = host.attachShadow({ mode: "closed" });
@@ -337,11 +341,6 @@
   fab.title = L.open;
   fab.setAttribute("aria-label", L.open);
   fabWrap.appendChild(fab);
-
-  const MOON_SVG_SM =
-    '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#1E4A7A"/></svg>';
-  const MOON_SVG =
-    '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" fill="#F2C14E"/></svg>';
 
   const BELL_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="STROKE" stroke-width="1.8" ' +
