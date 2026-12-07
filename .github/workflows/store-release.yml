@@ -28,11 +28,11 @@ jobs:
     with:
       stores: ${{ inputs.stores }}
       # リポジトリごとに必須: Chrome Web Store のアイテム ID（拡張機能 ID と同一）
-      chrome_item_id: ''
+      chrome_item_id: 'dnlkphfhchcddfnhhdcjbdhfmlabhogf'
       # Chrome を公開しない（下書き更新のみ）場合は、アップロードのみに切り替える:
       # chrome_publish: false
       # Edge に出す場合のみ: Partner Center の製品 ID (GUID)。初回提出後に発行される
-      edge_product_id: ''
+      edge_product_id: 'd5abcb34-994c-4a26-8749-d5700805cd8f'
       # 提出 ZIP の作り方（base-release.yml と同じ指定方法）:
       #   - npm run build が releases/*.zip を生成するリポジトリは指定不要
       #   - 素材ディレクトリから base 側で ZIP を作る場合は package_source_dir を指定する
