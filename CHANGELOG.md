@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.1.1] - 2026-12-08
+
+### English
+
+- Store-submission wiring only: the Chrome Web Store item ID and Edge product ID are now filled in for the automated store-release workflow. No user-facing change from 1.1.0.
+
+### 日本語
+
+- ストア提出の配線のみ。自動提出ワークフローに Chrome Web Store のアイテム ID と Edge の製品 ID を記入した。1.1.0 からの利用者向けの変更はない。
+
 ## [1.1.0] - 2026-12-08
 
 ### English
