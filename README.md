@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-1.0.1-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-1.1.0-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -29,7 +29,7 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 ## Features
 
-- **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately.
+- **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately. If it is still unanswered after a few minutes, the bell rings again (configurable), so one missed ring while away does not leave Muse waiting — and it never rings again once you have answered.
 - **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the post lands are you called.
 - **Background chat alerts** — when a post lands in another chat, you are called even while you are looking at the main chat.
 - **Standing guard, visibly** — once a busy period passes your threshold, the dot on the bell button blinks amber: a completion ring is now promised, so you can leave the screen and still be called when it finishes.
@@ -44,15 +44,16 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 Open the floating bell button at the bottom-right of the Muse page. The settings are as follows:
 
-| Setting        | What it does                                                                                                                                                                           |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Events         | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                       |
-| Threshold      | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                               |
-| Delivery       | Sound only, message (OS notification) only, or both                                                                                                                                    |
-| Rings          | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                           |
-| Send key       | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users)                                                                          |
-| Season preview | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                   |
-| Whisper mode   | A switch quiets the ring anytime (handy for a nap or a meeting); a schedule can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
+| Setting               | What it does                                                                                                                                                                           |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events                | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                       |
+| Threshold             | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                               |
+| Delivery              | Sound only, message (OS notification) only, or both                                                                                                                                    |
+| Rings                 | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                           |
+| Re-ring if unanswered | If an approval prompt is still waiting after 3, 5 or 10 minutes (or off), ring again, up to the chosen number of re-rings. Answering cancels it at once                                |
+| Send key              | Enter (default), Ctrl+Enter, or Alt+Enter. With a combo chosen, plain Enter inserts a newline (for IME users)                                                                          |
+| Call bell display     | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                   |
+| Whisper mode          | A switch quiets the ring anytime (handy for a nap or a meeting); a schedule can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
 
 A test button lets you hear and see a sample notification.
 
@@ -107,13 +108,13 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 
 ### 特長
 
-- **承認・入力のアラート** — 判断が必要なダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。
+- **承認・入力のアラート** — 判断が必要なダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。数分たっても未承認のままなら、もう一度鳴らします（設定可能）。離席中に聞き逃しても Muse を待たせ続けません。承認した後に鳴ることはありません。
 - **閾値つきの完了アラート** — 短い応答では鳴りません。処理中があなたの閾値（例：3分）以上続いてから、応答が出た時だけ呼びます。
 - **見張り中が目に見える** — 処理中のまま閾値を超えたら、呼び鈴ボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
 - **別のチャットのアラート** — 他のチャットに投稿が届けば、見ているのがメインチャットでも呼びます。
 - **音やメッセージの通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
 - **Enterガード（任意）** — 日本語入力では漢字の確定も送信も Enter なので、誤って送信することがよくあります。送信キーを Ctrl+Enter か Alt+Enter に変えると、Enter は改行だけになります。
-- **季節の衣装替えとメロディ** — 季節の行事の日には呼び鈴ボタンが衣装替えし（クリスマスはサンタ帽、ハロウィンはかぼちゃの顔）、呼び鈴の音が短い季節のメロディになります。季節のセットは表示言語によって変わります（日本語は正月の鏡餅、桜、七夕、お月見など。英語はバレンタイン、イースターなど）。バレンタインには、鳴った時に小さなハートが浮かびます。設定の季節プレビューで、いつでも好きな季節を試せます。その日を待つ必要も、時計を変える必要もありません。
+- **季節の衣装替えとメロディ** — 季節の行事の日には呼び鈴ボタンが衣装替えし（クリスマスはサンタ帽、ハロウィンはかぼちゃの顔）、呼び鈴の音が短い季節のメロディになります。季節のセットは表示言語によって変わります（日本語は正月の鏡餅、桜、七夕、お月見など。英語はバレンタイン、イースターなど）。バレンタインには、鳴った時に小さなハートが浮かびます。設定の「呼び鈴の表示」で、いつでも好きな季節を試せます。その日を待つ必要も、時計を変える必要もありません。
 - **100% ローカル、トラッキングなし** — 拡張はあなたのブラウザ内の Muse ページだけを観察します。何も収集せず、どこにも送信しません。
 
 <a id="ja-settings"></a>
@@ -128,8 +129,9 @@ Muse のページ右下の呼び鈴ボタンから開きます。設定は次の
 | 閾値             | 完了を鳴らすまでの処理中の長さ（分、1〜120）                                                                                                       |
 | 通知方法         | 音のみ／メッセージのみ／両方                                                                                                                       |
 | 鳴動回数         | 音を鳴らす回数（1回／2回／3回）。メッセージは1回だけ。気づいて戻ってきたら繰り返しは止まります                                                     |
+| 未承認時の再鳴動 | 承認待ちが3分／5分／10分続いたら（またはオフ）、選んだ回数までもう一度鳴らします。承認すればその時点で取り消されます                               |
 | 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                  |
-| 季節プレビュー   | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                         |
+| 呼び鈴の表示     | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                         |
 | ウィスパーモード | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。時間帯で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |
 
 テストボタンで、音と通知の見本を確認できます。

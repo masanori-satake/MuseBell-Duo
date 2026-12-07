@@ -24,6 +24,9 @@
       delivery: "通知方法",
       ringCount: "鳴動回数",
       ringOptions: ["1回", "2回", "3回"],
+      reRing: "未承認時の再鳴動",
+      reRingOptions: ["3分後", "5分後", "10分後", "オフ"],
+      reRingCount: "再鳴動の回数",
       sendKey: "送信キー",
       skOff: "Enter（通常）",
       skCtrl: "Ctrl+Enter",
@@ -31,7 +34,7 @@
       both: "音とメッセージ",
       sound: "音のみ",
       toast: "メッセージのみ",
-      season: "季節プレビュー",
+      season: "呼び鈴の表示",
       seasonAuto: "季節のおまかせ（自動）",
       whisper: "ウィスパーモード",
       whisperEnable: "時間指定",
@@ -49,6 +52,9 @@
       delivery: "Delivery",
       ringCount: "Rings",
       ringOptions: ["Once", "Twice", "3 times"],
+      reRing: "Re-ring if unanswered",
+      reRingOptions: ["After 3 min", "After 5 min", "After 10 min", "Off"],
+      reRingCount: "Re-rings",
       sendKey: "Send key",
       skOff: "Enter (default)",
       skCtrl: "Ctrl+Enter",
@@ -56,7 +62,7 @@
       both: "Sound and notification",
       sound: "Sound only",
       toast: "Notification only",
-      season: "Season preview",
+      season: "Call bell display",
       seasonAuto: "Follow the seasons",
       whisper: "Whisper mode",
       whisperEnable: "By time",
@@ -77,6 +83,7 @@
   const style = document.createElement("style");
   style.textContent = `
     :host { all: initial; }
+    * { box-sizing: border-box; }
     .wrap {
       position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -119,16 +126,31 @@
     }
     .fabWrap { position: relative; margin-left: auto; width: 46px; }
     .panel {
-      display: none; width: 300px; margin-bottom: 10px; background: #fff;
+      display: none; width: 340px; max-width: calc(100vw - 32px);
+      margin-bottom: 10px; background: #fff;
       border-radius: 14px; box-shadow: 0 10px 34px rgba(0,0,0,.30);
       overflow: hidden; border: 1px solid rgba(0,0,0,.08);
+      /* Never clip the top on short screens (Chromebook): the panel
+         caps at the viewport height minus the button and margins,
+         and the body scrolls inside it. */
+      max-height: calc(100vh - 92px);
     }
-    .panel.open { display: block; }
+    .panel.open { display: flex; flex-direction: column; }
     .head {
-      background: #1E4A7A; color: #fff; padding: 10px 14px;
+      background: #1E4A7A; color: #fff; padding: 10px 14px; flex: none;
       font-size: 14px; font-weight: 600; letter-spacing: .02em;
     }
-    .body { padding: 12px 14px 14px; font-size: 13px; }
+    .body {
+      padding: 12px 14px 14px; font-size: 13px; min-height: 0;
+      overflow-y: auto; overflow-x: hidden;
+      /* Reserve the scrollbar's space at all times, so the layout
+         does not shift (and no horizontal scrollbar appears) when
+         the vertical scrollbar shows on a short screen. The panel
+         width already accounts for this reserved gutter. */
+      scrollbar-gutter: stable;
+    }
+    .sub.disabled { color: #999; }
+    select:disabled { color: #999; background: #f2f2f2; }
     .cols { display: flex; gap: 8px; }
     .cols > div { flex: 1; min-width: 0; }
     .row { display: flex; align-items: flex-start; gap: 8px; margin: 9px 0; }
@@ -253,6 +275,48 @@
   dlRow.append(dlCol, rcCol);
   body.appendChild(dlRow);
 
+  const rrRow = document.createElement("div");
+  rrRow.className = "cols";
+  const rrCol = document.createElement("div");
+  const rrSub = document.createElement("div");
+  rrSub.className = "sub";
+  rrSub.textContent = L.reRing;
+  const rrSelect = document.createElement("select");
+  [
+    ["3", L.reRingOptions[0]],
+    ["5", L.reRingOptions[1]],
+    ["10", L.reRingOptions[2]],
+    ["off", L.reRingOptions[3]],
+  ].forEach(([value, text]) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = text;
+    rrSelect.appendChild(opt);
+  });
+  rrCol.append(rrSub, rrSelect);
+  const rrcCol = document.createElement("div");
+  const rrcSub = document.createElement("div");
+  rrcSub.className = "sub";
+  rrcSub.textContent = L.reRingCount;
+  const rrcSelect = document.createElement("select");
+  L.ringOptions.forEach((text, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i + 1);
+    opt.textContent = text;
+    rrcSelect.appendChild(opt);
+  });
+  rrcCol.append(rrcSub, rrcSelect);
+  rrRow.append(rrCol, rrcCol);
+  body.appendChild(rrRow);
+
+  // With re-ring off, its count is meaningless: grey it out. The
+  // value itself is kept, so turning re-ring back on restores it.
+  function updateReRingState() {
+    const off = rrSelect.value === "off";
+    rrcSelect.disabled = off;
+    rrcSub.classList.toggle("disabled", off);
+  }
+
   const skSub = document.createElement("div");
   skSub.className = "sub";
   skSub.textContent = L.sendKey;
@@ -280,7 +344,12 @@
   autoOpt.textContent = L.seasonAuto;
   snSelect.appendChild(autoOpt);
   if (bell.seasons) {
+    // Japanese UI offers every season (English-locale ones keep
+    // their （英語） suffix); English UI offers only the seasons
+    // whose locales include English (Western events + the shared
+    // anytime set), not the Japanese calendar.
     bell.seasons.SEASONS.forEach((season) => {
+      if (lang !== "ja" && !season.locales.includes(lang)) return;
       const opt = document.createElement("option");
       opt.value = season.id;
       opt.textContent = season.name[lang];
@@ -422,9 +491,31 @@
     thInput.value = String(s.thresholdMinutes);
     dlSelect.value = s.delivery;
     rcSelect.value = String(s.ringCount || 1);
+    rrSelect.value = ["off", "3", "5", "10"].includes(s.reRing)
+      ? s.reRing
+      : "5";
+    rrcSelect.value = String(s.reRingCount || 1);
+    updateReRingState();
     skSelect.value = ["off", "ctrl", "alt"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
+    // A stored season hidden by the language filter (picked under
+    // the other UI language) stays selected and working: add its
+    // one option back rather than silently resetting to auto.
+    if (
+      s.seasonPreview &&
+      s.seasonPreview !== "auto" &&
+      bell.seasons &&
+      ![...snSelect.options].some((o) => o.value === s.seasonPreview)
+    ) {
+      const season = bell.seasons.seasonById(s.seasonPreview);
+      if (season) {
+        const opt = document.createElement("option");
+        opt.value = season.id;
+        opt.textContent = season.name[lang];
+        snSelect.appendChild(opt);
+      }
+    }
     snSelect.value = s.seasonPreview || "auto";
     wpSwitch.checked = !!(s.whisper && s.whisper.on);
     wpCheck.checked = !!(s.whisper && s.whisper.enabled);
@@ -447,6 +538,8 @@
           : base.thresholdMinutes,
       delivery: dlSelect.value,
       ringCount: Number(rcSelect.value) || 1,
+      reRing: rrSelect.value,
+      reRingCount: Number(rrcSelect.value) || 1,
       enterGuard: skSelect.value,
       seasonPreview: snSelect.value,
       whisper: {
@@ -480,6 +573,8 @@
     thInput,
     dlSelect,
     rcSelect,
+    rrSelect,
+    rrcSelect,
     skSelect,
     snSelect,
     wpSwitch,
@@ -489,6 +584,7 @@
   ].forEach((el) => {
     el.addEventListener("change", save);
   });
+  rrSelect.addEventListener("change", updateReRingState);
   testBtn.addEventListener("click", () => bell.testNotify());
   fab.addEventListener("click", () => {
     panel.classList.toggle("open");

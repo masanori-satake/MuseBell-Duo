@@ -16,6 +16,8 @@
     thresholdMinutes: 3,
     delivery: "both", // 'sound' | 'toast' | 'both'
     ringCount: 1, // times the sound rings (the toast is sent once)
+    reRing: "5", // re-ring while approval unanswered: 'off' | '3' | '5' | '10' (minutes)
+    reRingCount: 1, // how many re-rings at most
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
     seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
     // Whisper mode: while on, the ring is softer and the panel
@@ -145,6 +147,12 @@
       ringCount: [1, 2, 3].includes(raw.ringCount)
         ? raw.ringCount
         : DEFAULT_SETTINGS.ringCount,
+      reRing: ["off", "3", "5", "10"].includes(raw.reRing)
+        ? raw.reRing
+        : DEFAULT_SETTINGS.reRing,
+      reRingCount: [1, 2, 3].includes(raw.reRingCount)
+        ? raw.reRingCount
+        : DEFAULT_SETTINGS.reRingCount,
       enterGuard: ["ctrl", "alt"].includes(raw.enterGuard)
         ? raw.enterGuard
         : "off",
@@ -169,9 +177,22 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[STORAGE_KEY]) {
+      const prev = settings;
       settings = mergeSettings(changes[STORAGE_KEY].newValue);
       refreshSeason();
       refreshWhisper();
+      // Pending re-rings must never fire under a superseded setting:
+      // if the re-ring terms changed, drop them and restart the
+      // schedule for dialogs still waiting, under the new terms.
+      // Unrelated saves (whisper flips and the like) leave them be.
+      if (
+        prev.reRing !== settings.reRing ||
+        prev.reRingCount !== settings.reRingCount ||
+        prev.events.approval !== settings.events.approval
+      ) {
+        cancelAllReRings();
+        for (const key of seenDialogs.keys()) scheduleReRings(key);
+      }
     }
   });
 
@@ -737,11 +758,93 @@
   const seenDialogs = new Map(); // fingerprint -> element
 
   function fingerprint(el) {
-    const text = (el.textContent || "")
+    // The detected element can be just the button row, whose text
+    // (「許可する許可しない」) is identical for every card — that
+    // would make a replacement card look like the same dialog, so
+    // it would neither ring itself nor get its own re-ring
+    // schedule. Widen to the surrounding card (bounded like the
+    // prompt detection) so the description distinguishes cards.
+    let node = el;
+    for (let depth = 0; depth < 3; depth++) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      if (
+        parent.querySelectorAll("button").length > 6 ||
+        (parent.textContent || "").length > 1500
+      )
+        break;
+      node = parent;
+    }
+    const text = (node.textContent || "")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 200);
     return text;
+  }
+
+  // Every approval/input prompt currently on screen: modal dialogs
+  // plus inline cards, deduplicated (one prompt can be found twice —
+  // as a dialog and as the button row inside it).
+  function detectDialogs() {
+    const dialogs = findApprovalDialogs();
+    findInlinePrompts().forEach((el) => {
+      const duplicate = dialogs.some(
+        (d) => d === el || d.contains(el) || el.contains(d),
+      );
+      if (!duplicate) dialogs.push(el);
+    });
+    return dialogs;
+  }
+
+  // Re-ring while unanswered: if an approval prompt is still waiting
+  // after the chosen interval, ring again (up to the chosen count),
+  // so one missed ring while away is not the end of it. The schedule
+  // belongs to the specific dialog: it is cancelled when that dialog
+  // disappears (approved/denied) or is replaced by another, and at
+  // fire time detection runs again and only the same dialog still
+  // being present lets it ring — never after approval, and a
+  // detection flicker fails quiet instead of ringing spuriously.
+  const reRingTimers = new Map(); // fingerprint -> { timer, cancelled }
+  function cancelReRings(key) {
+    const entry = reRingTimers.get(key);
+    if (!entry) return;
+    entry.cancelled = true;
+    if (entry.timer !== null) window.clearTimeout(entry.timer);
+    reRingTimers.delete(key);
+  }
+  function cancelAllReRings() {
+    for (const key of [...reRingTimers.keys()]) cancelReRings(key);
+  }
+  function scheduleReRings(key) {
+    cancelReRings(key);
+    if (!settings.events.approval || settings.reRing === "off") return;
+    const intervalMs = Number(settings.reRing) * 60000;
+    if (!Number.isFinite(intervalMs) || intervalMs <= 0) return;
+    const entry = { timer: null, cancelled: false };
+    reRingTimers.set(key, entry);
+    let left = settings.reRingCount;
+    const step = () => {
+      entry.timer = window.setTimeout(() => {
+        entry.timer = null;
+        if (entry.cancelled) return;
+        const stillThere = detectDialogs().some(
+          (el) => fingerprint(el) === key,
+        );
+        if (!stillThere) {
+          reRingTimers.delete(key);
+          return;
+        }
+        notify("approval", t.approvalTitle, t.approvalMessage);
+        left -= 1;
+        if (left > 0 && !entry.cancelled) step();
+        else reRingTimers.delete(key);
+      }, intervalMs);
+      // In the browser this is a number; under Node tests it is a
+      // Timeout that must not hold the process open for minutes.
+      if (entry.timer && typeof entry.timer.unref === "function")
+        entry.timer.unref();
+    };
+    step();
   }
 
   function sweep() {
@@ -771,15 +874,7 @@
     }
 
     // Approval / input prompts: modal dialogs and inline cards.
-    const dialogs = findApprovalDialogs();
-    findInlinePrompts().forEach((el) => {
-      // One prompt can be found twice — as a dialog and as the button
-      // row inside it. Keep a single entry per prompt, or it rings twice.
-      const duplicate = dialogs.some(
-        (d) => d === el || d.contains(el) || el.contains(d),
-      );
-      if (!duplicate) dialogs.push(el);
-    });
+    const dialogs = detectDialogs();
     setAttention(dialogs.length > 0);
     const currentKeys = new Set();
     dialogs.forEach((el) => {
@@ -789,11 +884,17 @@
         seenDialogs.set(key, el);
         if (settings.events.approval) {
           notify("approval", t.approvalTitle, t.approvalMessage);
+          scheduleReRings(key);
         }
       }
     });
     for (const key of [...seenDialogs.keys()]) {
-      if (!currentKeys.has(key)) seenDialogs.delete(key);
+      if (!currentKeys.has(key)) {
+        seenDialogs.delete(key);
+        // Answered (or replaced by a new prompt, which rings and
+        // schedules on its own): this dialog's re-rings are done.
+        cancelReRings(key);
+      }
     }
 
     // Background chat unread activity. The first sweep only sets a baseline.
