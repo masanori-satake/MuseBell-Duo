@@ -211,12 +211,18 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
       }
     };
   }
+  let storageListener = null;
   const chromeStub = {
     storage: {
       local: {
         get: (key, cb) => cb(settings ? { [key]: settings } : {}),
+        set: () => {},
       },
-      onChanged: { addListener: () => {} },
+      onChanged: {
+        addListener: (fn) => {
+          storageListener = fn;
+        },
+      },
     },
     runtime: {
       sendMessage: (msg) => {
@@ -258,6 +264,9 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
     messages,
     events,
     tick: () => intervalCallback && intervalCallback(),
+    fireStorageChange: (next) =>
+      storageListener &&
+      storageListener({ "musebell.settings.v1": { newValue: next } }, "local"),
     bell: windowStub.MuseBell,
     notifyMessages: () => messages.filter((m) => m.type === "musebell-notify"),
   };
@@ -570,4 +579,136 @@ test("the wait threshold is capped at 120", async () => {
   const tiny = loadWatcher({ settings: { thresholdMinutes: 0.5 } });
   await flush();
   assert.equal(tiny.bell.getSettings().thresholdMinutes, 0.5);
+});
+
+test("re-ring settings merge: defaults, carry-over, invalid values", async () => {
+  const fresh = loadWatcher({ settings: {} });
+  await flush();
+  assert.equal(fresh.bell.getSettings().reRing, "5");
+  assert.equal(fresh.bell.getSettings().reRingCount, 1);
+  // Settings stored by an older version (no re-ring fields) keep
+  // their values and gain the new defaults.
+  const old = loadWatcher({
+    settings: { delivery: "sound", ringCount: 2, thresholdMinutes: 7 },
+  });
+  await flush();
+  assert.equal(old.bell.getSettings().delivery, "sound");
+  assert.equal(old.bell.getSettings().ringCount, 2);
+  assert.equal(old.bell.getSettings().reRing, "5");
+  const set = loadWatcher({ settings: { reRing: "10", reRingCount: 3 } });
+  await flush();
+  assert.equal(set.bell.getSettings().reRing, "10");
+  assert.equal(set.bell.getSettings().reRingCount, 3);
+  const bad = loadWatcher({ settings: { reRing: "7", reRingCount: 9 } });
+  await flush();
+  assert.equal(bad.bell.getSettings().reRing, "5");
+  assert.equal(bad.bell.getSettings().reRingCount, 1);
+});
+
+test("re-ring fires while the same card waits, up to the count", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 2 },
+    timers,
+  });
+  w.body.appendChild(approvalCard());
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  const reRings = () => timers.filter((t) => t.ms === 3 * 60000);
+  assert.equal(reRings().length, 1);
+  reRings()[0].fn();
+  assert.equal(w.notifyMessages().length, 2);
+  assert.equal(w.notifyMessages()[1].kind, "approval");
+  assert.equal(reRings().length, 2);
+  reRings()[1].fn();
+  assert.equal(w.notifyMessages().length, 3);
+  // Count exhausted: no further schedule.
+  assert.equal(reRings().length, 2);
+});
+
+test("re-ring never fires after the card is answered", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 3 },
+    timers,
+  });
+  const card = approvalCard();
+  w.body.appendChild(card);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  card.remove();
+  w.tick(); // sweep sees it gone and cancels the schedule
+  timers.filter((t) => t.ms === 3 * 60000).forEach((t) => t.fn());
+  assert.equal(w.notifyMessages().length, 1);
+});
+
+test("re-ring fire-time recheck fails quiet if the card vanished", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 3 },
+    timers,
+  });
+  const card = approvalCard();
+  w.body.appendChild(card);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  // Card disappears but no sweep has run yet, so nothing cancelled
+  // the timer: the fire-time re-detection must still stop the ring.
+  card.remove();
+  timers.filter((t) => t.ms === 3 * 60000).forEach((t) => t.fn());
+  assert.equal(w.notifyMessages().length, 1);
+});
+
+test("a replacement card cancels the old schedule and starts its own", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  const first = approvalCard();
+  w.body.appendChild(first);
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  first.remove();
+  const second = el("div", {}, "", [
+    el("div", {}, "別のアクションを許可しますか？"),
+    el("div", {}, "", [button("許可する"), button("許可しない")]),
+  ]);
+  w.body.appendChild(second);
+  w.tick();
+  assert.equal(w.notifyMessages().length, 2);
+  // Both timers exist; the first card's was cancelled (neutralised
+  // by clearTimeout), only the second card's may ring.
+  timers.filter((t) => t.ms === 3 * 60000).forEach((t) => t.fn());
+  assert.equal(w.notifyMessages().length, 3);
+});
+
+test("re-ring off schedules nothing; turning it off mid-wait cancels", async () => {
+  const timers = [];
+  const off = loadWatcher({
+    settings: { reRing: "off", reRingCount: 3 },
+    timers,
+  });
+  off.body.appendChild(approvalCard());
+  await flush();
+  await flush();
+  assert.equal(off.notifyMessages().length, 1);
+  assert.equal(timers.filter((t) => t.ms >= 60000).length, 0);
+
+  const timers2 = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 3 },
+    timers: timers2,
+  });
+  w.body.appendChild(approvalCard());
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 1);
+  w.fireStorageChange({ reRing: "off", reRingCount: 3 });
+  timers2.filter((t) => t.ms === 3 * 60000).forEach((t) => t.fn());
+  assert.equal(w.notifyMessages().length, 1);
 });

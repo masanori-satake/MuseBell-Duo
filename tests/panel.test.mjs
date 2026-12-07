@@ -25,3 +25,37 @@ test("svg consts are declared before their first use", () => {
     );
   }
 });
+
+test("re-ring row, labels, and grey-out are wired", () => {
+  for (const s of [
+    "未承認時の再鳴動",
+    "再鳴動の回数",
+    "Re-ring if unanswered",
+    "Re-rings",
+    "rrcSelect.disabled",
+    "updateReRingState",
+  ]) {
+    assert.ok(source.includes(s), `panel.js includes ${s}`);
+  }
+  // The bell is 呼び鈴 in Japanese UI, never ベル.
+  assert.ok(!source.includes("ベル"), "no ベル in panel.js");
+});
+
+test("season label renamed and options filtered by language", () => {
+  assert.ok(source.includes("呼び鈴の表示"));
+  assert.ok(source.includes("Call bell display"));
+  assert.ok(!source.includes("季節プレビュー"));
+  assert.ok(!source.includes("Season preview"));
+  assert.ok(
+    source.includes("season.locales.includes(lang)"),
+    "English UI filters seasons by locale",
+  );
+});
+
+test("panel scrolls internally with a reserved scrollbar gutter", () => {
+  assert.ok(source.includes("scrollbar-gutter: stable"));
+  assert.ok(source.includes("overflow-y: auto"));
+  assert.ok(source.includes("overflow-x: hidden"));
+  assert.ok(source.includes("max-height: calc(100vh - 92px)"));
+  assert.ok(source.includes("box-sizing: border-box"));
+});

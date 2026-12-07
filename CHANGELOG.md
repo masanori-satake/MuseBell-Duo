@@ -3,6 +3,22 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.1.0] - 2026-12-08
+
+### English
+
+- Re-ring if unanswered: when an approval/input prompt is still waiting after 3, 5 or 10 minutes (default 5, or off), the bell rings again, up to 1–3 re-rings (default 1), with the same delivery and whisper behaviour as the first ring. The schedule belongs to the specific prompt: answering it (or a new prompt replacing it, which rings on its own) cancels the pending re-rings, and at fire time the prompt is re-detected so it never rings after approval.
+- The settings panel now caps its height at the viewport and scrolls internally (with the scrollbar space reserved, so the layout never shifts or grows a horizontal scrollbar) instead of clipping its top on short screens such as a Chromebook. The panel is a little wider so both languages fit.
+- Season choices now follow the UI language: Japanese offers every season (English-locale ones keep their （英語） suffix), English offers only Western events and the shared anytime set. A season picked under the other language stays selected and working.
+- The "Season preview" setting is renamed "Call bell display" （呼び鈴の表示）.
+
+### 日本語
+
+- 未承認時の再鳴動を追加した。承認・入力のプロンプトが3分／5分／10分（既定5分、オフも可）未承認のままなら、1〜3回（既定1回）まで、最初の鳴動と同じ通知方法・ウィスパーの振る舞いで、もう一度鳴らす。予定はそのプロンプト自体に紐づく。承認すれば（または新しいプロンプトに置き換われば。新しい方はそれ自体で鳴る）待機中の再鳴動は取り消され、発火時にも再検知するので、承認後に鳴ることはない。
+- 設定パネルは画面高で頭打ちにして内部スクロールするようにした（スクロールバーの場所は常時確保するので、レイアウトがずれたり横スクロールが出たりしない）。Chromebook のような低い画面でも上端が切れない。両言語が収まるよう幅も少し広げた。
+- 季節の選択肢を表示言語に合わせた。日本語表示では全ての季節（英語圏向けは「（英語）」付き）、英語表示では欧米の行事といつでも使える共通の組だけ。もう一方の言語で選んだ季節は、選択されたまま有効に残る。
+- 設定項目「季節プレビュー」を「呼び鈴の表示」に改名した。
+
 ## [1.0.1] - 2026-12-02
 
 ### English
