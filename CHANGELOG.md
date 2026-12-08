@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.2.3] - 2026-12-08
+
+### English
+
+- Added the canonical store listing text under `store-listing/` (`chrome.md` and `edge.md`), based on the 2026-11-30 ASO draft, the README, and `_locales`: name and short description matching `_locales`, detailed descriptions in Japanese and English, category, and privacy-declaration notes. The detailed descriptions now include the "keeps no history of your approvals" line decided on 2026-12-08; the live store text does not have it yet and will be reconciled at the next submission. The root allowlist now permits `store-listing/`, and the README links to both files. No functional change, and no store submission for this version.
+
+### 日本語
+
+- ストア掲載文の正本を `store-listing/`（`chrome.md` と `edge.md`）に置いた。2026-11-30 の ASO 初稿、README、`_locales` が元で、名前と短い説明（`_locales` と一致）、日英の詳細説明、カテゴリ、プライバシー関連の申告メモを含む。詳細説明には 2026-12-08 に追加を決めた「承認の履歴は残しません」の一文を入れた。ストア側の現行文にはまだ無く、次回提出時に照合して反映する。ルート許可リストに `store-listing/` を追加し、README から両ファイルへリンクした。機能の変更はなく、この版はストアへ提出しない。
+
 ## [1.2.2] - 2026-12-08
 
 ### English
