@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.2.1] - 2026-12-08
+
+### English
+
+- README only: the installation section now leads with the Chrome Web Store and Microsoft Edge Add-ons links instead of saying the extension is not published yet. No functional change.
+
+### 日本語
+
+- READMEのみの変更です。インストールの節で「ストア未公開」としていた表記を直し、Chrome ウェブストアと Microsoft Edge アドオンへのリンクを先に置きました。機能の変更はありません。
+
 ## [1.2.0] - 2026-12-08
 
 ### English
