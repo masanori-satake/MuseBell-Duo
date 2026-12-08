@@ -1,9 +1,8 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-1.2.1-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-1.2.2-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
 
 <p align="center">
   <strong>Language / 言語:</strong> <a href="#english">English</a> | <a href="#japanese">日本語</a>

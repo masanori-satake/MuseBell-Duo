@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.2.2] - 2026-12-08
+
+### English
+
+- README badges and the short description now follow the series standard: badges are Version / License / Privacy: 100% Local (the extra Manifest V3 badge was removed; there is no store badge yet, so none was added), and the description ends with "Fully local." in English and 「完全ローカル。」 in Japanese. No functional change.
+
+### 日本語
+
+- READMEのバッヂと短い説明をシリーズ標準の型に揃えました。バッヂは Version / License / Privacy: 100% Local とし、余分な Manifest V3 バッヂを削除しました（ストアバッヂはまだ無いため追加していません）。短い説明の末尾は英語が "Fully local."、日本語が「完全ローカル。」になりました。機能の変更はありません。
+
 ## [1.2.1] - 2026-12-08
 
 ### English
