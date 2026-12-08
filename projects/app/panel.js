@@ -399,13 +399,15 @@
   // Weekday chips run Monday-first; values are Date.getDay()
   // numbers (0 = Sunday).
   const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-  function whisperSlot(name) {
+  function whisperSlot(name, id) {
     const row = document.createElement("div");
     row.className = "whisperRow";
     const check = document.createElement("input");
     check.type = "checkbox";
-    const label = document.createElement("span");
+    check.id = `mb-whisper-${id}`;
+    const label = document.createElement("label");
     label.className = "slotName";
+    label.htmlFor = check.id;
     label.textContent = name;
     const start = document.createElement("input");
     start.type = "time";
@@ -475,8 +477,8 @@
       },
     };
   }
-  const wpBedtime = whisperSlot(L.bedtime);
-  const wpFocus = whisperSlot(L.focus);
+  const wpBedtime = whisperSlot(L.bedtime, "bedtime");
+  const wpFocus = whisperSlot(L.focus, "focus");
 
   const testBtn = document.createElement("button");
   testBtn.className = "test";
