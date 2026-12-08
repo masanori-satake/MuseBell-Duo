@@ -23,6 +23,7 @@ ALLOWED_ROOT_ITEMS = {
     "projects",
     "node_modules",
     "releases",
+    "store-listing",
 }
 
 def check_root_directory():
