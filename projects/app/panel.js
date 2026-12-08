@@ -37,7 +37,10 @@
       season: "呼び鈴の表示",
       seasonAuto: "季節のおまかせ（自動）",
       whisper: "ウィスパーモード",
-      whisperEnable: "時間指定",
+      whisperNow: "今すぐ",
+      bedtime: "おやすみ",
+      focus: "集中",
+      weekdays: ["月", "火", "水", "木", "金", "土", "日"],
       test: "通知テスト",
       note: "設定はこの端末にだけ保存されます。外部に送信される情報はありません。",
       open: "MuseBell-Duo の設定を開く",
@@ -65,7 +68,10 @@
       season: "Call bell display",
       seasonAuto: "Follow the seasons",
       whisper: "Whisper mode",
-      whisperEnable: "By time",
+      whisperNow: "Now",
+      bedtime: "Bedtime",
+      focus: "Focus",
+      weekdays: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
       test: "Test notification",
       note: "Settings are stored only on this device. Nothing is sent anywhere.",
       open: "Open MuseBell-Duo settings",
@@ -159,6 +165,13 @@
     .sub { margin: 12px 0 4px; font-weight: 600; }
     .whisperRow { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
     .whisperRow input[type="time"] { flex: 1; min-width: 0; padding: 4px; border-radius: 6px; border: 1px solid #B9CCE0; background: transparent; color: inherit; font: inherit; }
+    .whisperRow input[type="checkbox"] { accent-color: #1E4A7A; }
+    .slotName { flex: none; min-width: 52px; }
+    .slotOff { opacity: .45; }
+    .dayChips { display: flex; gap: 4px; margin: 0 0 8px 22px; }
+    .dayChip { flex: 1; padding: 3px 0; font: inherit; font-size: 12px; cursor: pointer; border-radius: 999px; border: 1px solid #B9CCE0; background: #fff; color: #567; }
+    .dayChip[aria-pressed="true"] { background: #1E4A7A; border-color: #1E4A7A; color: #fff; }
+    .dayChip:disabled { cursor: default; }
     .glow { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 60px 18px rgba(232, 106, 74, 0.55); }
     .moon { position: absolute; top: -5px; left: -5px; width: 16px; height: 16px; pointer-events: none; }
     .wswitch { position: relative; width: 46px; height: 26px; flex: none; cursor: pointer; }
@@ -362,8 +375,14 @@
   wpSub.className = "sub";
   wpSub.textContent = L.whisper;
   body.appendChild(wpSub);
+  // The switch is the current state; the two named windows
+  // (bedtime / focus) are settings, each with its own checkbox.
+  // Someone who uses only one window checks only that one.
   const wpNowRow = document.createElement("div");
   wpNowRow.className = "whisperRow";
+  const wpNowLabel = document.createElement("span");
+  wpNowLabel.className = "slotName";
+  wpNowLabel.textContent = L.whisperNow;
   const wpSwitchWrap = document.createElement("label");
   wpSwitchWrap.className = "wswitch";
   const wpSwitch = document.createElement("input");
@@ -374,22 +393,90 @@
   wpKnob.className = "knob";
   wpKnob.innerHTML = MOON_SVG_SM;
   wpSwitchWrap.append(wpSwitch, wpTrack, wpKnob);
-  wpNowRow.appendChild(wpSwitchWrap);
+  wpNowRow.append(wpNowLabel, wpSwitchWrap);
   body.appendChild(wpNowRow);
-  const wpRow = document.createElement("div");
-  wpRow.className = "whisperRow";
-  const wpCheck = document.createElement("input");
-  wpCheck.type = "checkbox";
-  const wpCheckLabel = document.createElement("span");
-  wpCheckLabel.textContent = L.whisperEnable;
-  const wpStart = document.createElement("input");
-  wpStart.type = "time";
-  const wpSep = document.createElement("span");
-  wpSep.textContent = "\u2013";
-  const wpEnd = document.createElement("input");
-  wpEnd.type = "time";
-  wpRow.append(wpCheck, wpCheckLabel, wpStart, wpSep, wpEnd);
-  body.appendChild(wpRow);
+
+  // Weekday chips run Monday-first; values are Date.getDay()
+  // numbers (0 = Sunday).
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  function whisperSlot(name) {
+    const row = document.createElement("div");
+    row.className = "whisperRow";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    const label = document.createElement("span");
+    label.className = "slotName";
+    label.textContent = name;
+    const start = document.createElement("input");
+    start.type = "time";
+    const sep = document.createElement("span");
+    sep.textContent = "\u2013";
+    const end = document.createElement("input");
+    end.type = "time";
+    row.append(check, label, start, sep, end);
+    const chips = document.createElement("div");
+    chips.className = "dayChips";
+    const dayBtns = DAY_ORDER.map((day, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dayChip";
+      btn.textContent = L.weekdays[i];
+      btn.dataset.day = String(day);
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", () => {
+        btn.setAttribute(
+          "aria-pressed",
+          btn.getAttribute("aria-pressed") === "true" ? "false" : "true",
+        );
+        save();
+      });
+      chips.appendChild(btn);
+      return btn;
+    });
+    body.append(row, chips);
+    // A window whose checkbox is off is visibly out of play:
+    // dimmed, and its times and weekdays cannot be edited.
+    function refresh() {
+      const off = !check.checked;
+      row.classList.toggle("slotOff", off);
+      chips.classList.toggle("slotOff", off);
+      start.disabled = off;
+      end.disabled = off;
+      dayBtns.forEach((btn) => (btn.disabled = off));
+    }
+    check.addEventListener("change", refresh);
+    return {
+      check,
+      start,
+      end,
+      dayBtns,
+      refresh,
+      render(slot) {
+        check.checked = !!slot.enabled;
+        start.value = slot.start;
+        end.value = slot.end;
+        dayBtns.forEach((btn) =>
+          btn.setAttribute(
+            "aria-pressed",
+            slot.days.includes(Number(btn.dataset.day)) ? "true" : "false",
+          ),
+        );
+        refresh();
+      },
+      value(base) {
+        return {
+          enabled: check.checked,
+          start: start.value || base.start,
+          end: end.value || base.end,
+          days: dayBtns
+            .filter((btn) => btn.getAttribute("aria-pressed") === "true")
+            .map((btn) => Number(btn.dataset.day)),
+        };
+      },
+    };
+  }
+  const wpBedtime = whisperSlot(L.bedtime);
+  const wpFocus = whisperSlot(L.focus);
 
   const testBtn = document.createElement("button");
   testBtn.className = "test";
@@ -518,9 +605,8 @@
     }
     snSelect.value = s.seasonPreview || "auto";
     wpSwitch.checked = !!(s.whisper && s.whisper.on);
-    wpCheck.checked = !!(s.whisper && s.whisper.enabled);
-    wpStart.value = (s.whisper && s.whisper.start) || "22:00";
-    wpEnd.value = (s.whisper && s.whisper.end) || "07:00";
+    wpBedtime.render(s.whisper.bedtime);
+    wpFocus.render(s.whisper.focus);
   }
 
   function currentFromUi() {
@@ -550,9 +636,8 @@
           wpSwitch.checked === !!(base.whisper && base.whisper.on)
             ? !!(base.whisper && base.whisper.auto)
             : false,
-        enabled: wpCheck.checked,
-        start: wpStart.value || base.whisper.start,
-        end: wpEnd.value || base.whisper.end,
+        bedtime: wpBedtime.value(base.whisper.bedtime),
+        focus: wpFocus.value(base.whisper.focus),
       },
     };
   }
@@ -578,9 +663,12 @@
     skSelect,
     snSelect,
     wpSwitch,
-    wpCheck,
-    wpStart,
-    wpEnd,
+    wpBedtime.check,
+    wpBedtime.start,
+    wpBedtime.end,
+    wpFocus.check,
+    wpFocus.start,
+    wpFocus.end,
   ].forEach((el) => {
     el.addEventListener("change", save);
   });

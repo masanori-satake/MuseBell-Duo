@@ -52,6 +52,22 @@ test("season label renamed and options filtered by language", () => {
   );
 });
 
+test("whisper windows are bedtime and focus with weekday chips", () => {
+  for (const s of [
+    "今すぐ",
+    "おやすみ",
+    "集中",
+    "Bedtime",
+    "Focus",
+    "wpBedtime",
+    "wpFocus",
+    "dayChips",
+    "aria-pressed",
+  ]) {
+    assert.ok(source.includes(s), `panel.js includes ${s}`);
+  }
+});
+
 test("panel scrolls internally with a reserved scrollbar gutter", () => {
   assert.ok(source.includes("scrollbar-gutter: stable"));
   assert.ok(source.includes("overflow-y: auto"));

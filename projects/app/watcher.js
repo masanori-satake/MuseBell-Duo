@@ -22,15 +22,26 @@
     seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
     // Whisper mode: while on, the ring is softer and the panel
     // answers with light (an edge glow) instead. `on` is the state
-    // (a switch the user flips anytime); the schedule (enabled +
-    // start/end) only nudges the switch at the window boundaries,
-    // and `auto` remembers that the schedule was the one who did it.
+    // (a switch the user flips anytime); the schedules only nudge
+    // the switch at the window boundaries, and `auto` remembers
+    // that a schedule was the one who did it. Two named windows,
+    // each with its own weekdays (0 = Sunday): bedtime （おやすみ）
+    // and focus （集中）. Either window being active counts.
     whisper: {
-      enabled: false,
-      start: "22:00",
-      end: "07:00",
       on: false,
       auto: false,
+      bedtime: {
+        enabled: false,
+        start: "22:00",
+        end: "07:00",
+        days: [0, 1, 2, 3, 4, 5, 6],
+      },
+      focus: {
+        enabled: false,
+        start: "09:00",
+        end: "17:00",
+        days: [1, 2, 3, 4, 5],
+      },
     },
   };
 
@@ -63,29 +74,61 @@
 
   let settings = structuredClone(DEFAULT_SETTINGS);
 
-  function mergeWhisper(raw) {
-    const d = DEFAULT_SETTINGS.whisper;
-    if (!raw || typeof raw !== "object") return { ...d };
+  function mergeWhisperSlot(raw, def) {
+    if (!raw || typeof raw !== "object") return { ...def, days: [...def.days] };
     const ok = (v) => (/^\d{2}:\d{2}$/.test(v || "") ? v : null);
+    const days = Array.isArray(raw.days)
+      ? [...new Set(raw.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
+      : [...def.days];
     return {
       enabled: !!raw.enabled,
-      start: ok(raw.start) || d.start,
-      end: ok(raw.end) || d.end,
-      on: !!raw.on,
-      auto: !!raw.auto,
+      start: ok(raw.start) || def.start,
+      end: ok(raw.end) || def.end,
+      days,
     };
   }
 
-  // The schedule window alone (22:00 -> 07:00 may cross midnight).
-  function inWhisperWindow(date = new Date()) {
-    const w = settings.whisper;
-    if (!w || !w.enabled) return false;
+  function mergeWhisper(raw) {
+    const d = DEFAULT_SETTINGS.whisper;
+    if (!raw || typeof raw !== "object") return structuredClone(d);
+    // Settings from before the two windows carried a single
+    // schedule (enabled + start/end) at the top level; that was
+    // the night window, so it becomes bedtime, every day.
+    const legacy =
+      !raw.bedtime &&
+      ("enabled" in raw || "start" in raw || "end" in raw)
+        ? { enabled: raw.enabled, start: raw.start, end: raw.end, days: d.bedtime.days }
+        : raw.bedtime;
+    return {
+      on: !!raw.on,
+      auto: !!raw.auto,
+      bedtime: mergeWhisperSlot(legacy, d.bedtime),
+      focus: mergeWhisperSlot(raw.focus, d.focus),
+    };
+  }
+
+  // One schedule window (22:00 -> 07:00 may cross midnight). The
+  // weekday belongs to the day the window starts: a Friday-night
+  // window still covers Saturday morning.
+  function inWhisperSlot(slot, date) {
+    if (!slot || !slot.enabled) return false;
     const toMin = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
     const now = date.getHours() * 60 + date.getMinutes();
-    const start = toMin(w.start);
-    const end = toMin(w.end);
+    const start = toMin(slot.start);
+    const end = toMin(slot.end);
     if (start === end) return false;
-    return start < end ? now >= start && now < end : now >= start || now < end;
+    const day = date.getDay();
+    if (start < end)
+      return slot.days.includes(day) && now >= start && now < end;
+    if (now >= start) return slot.days.includes(day);
+    if (now < end) return slot.days.includes((day + 6) % 7);
+    return false;
+  }
+
+  function inWhisperWindow(date = new Date()) {
+    const w = settings.whisper;
+    if (!w) return false;
+    return inWhisperSlot(w.bedtime, date) || inWhisperSlot(w.focus, date);
   }
 
   // The state machine the user settled: the switch is the state, and
