@@ -454,7 +454,9 @@ test("a plaintext-only contenteditable counts as a field", async () => {
   assert.equal(w.notifyMessages().length, 0);
 });
 
-test("whisper window math may cross midnight", async () => {
+test("whisper window math may cross midnight (legacy settings migrate)", async () => {
+  // Pre-1.2.0 settings carried one schedule at the top level;
+  // it becomes the bedtime window, every day.
   const env = loadWatcher({
     settings: { whisper: { enabled: true, start: "22:00", end: "07:00" } },
   });
@@ -466,6 +468,59 @@ test("whisper window math may cross midnight", async () => {
   assert.equal(at(6, 59), true);
   assert.equal(at(7, 0), false);
   assert.equal(at(12, 0), false);
+  const w = env.bell.getSettings().whisper;
+  assert.equal(w.bedtime.enabled, true);
+  assert.deepEqual([...w.bedtime.days], [0, 1, 2, 3, 4, 5, 6]);
+  assert.equal(w.focus.enabled, false);
+});
+
+test("whisper windows honour their weekdays", async () => {
+  const env = loadWatcher({
+    settings: {
+      whisper: {
+        bedtime: { enabled: true, start: "22:00", end: "07:00", days: [5] },
+        focus: {
+          enabled: true,
+          start: "09:00",
+          end: "17:00",
+          days: [1, 2, 3, 4, 5],
+        },
+      },
+    },
+  });
+  await flush();
+  // 2026-01-02 is a Friday, 01-03 Saturday, 01-04 Sunday, 01-05 Monday.
+  const at = (d, h, m) => env.bell.inWhisperWindow(new Date(2026, 0, d, h, m));
+  assert.equal(at(2, 23, 0), true); // Friday night: bedtime starts
+  assert.equal(at(3, 6, 0), true); // Saturday morning: still Friday's window
+  assert.equal(at(3, 23, 0), false); // Saturday night: not a bedtime day
+  assert.equal(at(4, 6, 0), false); // Sunday morning: no window started
+  assert.equal(at(5, 10, 0), true); // Monday: focus
+  assert.equal(at(3, 10, 0), false); // Saturday: no focus
+  assert.equal(at(5, 17, 0), false); // focus end is exclusive
+});
+
+test("whisper slot merging validates days and times", async () => {
+  const env = loadWatcher({
+    settings: {
+      whisper: {
+        bedtime: {
+          enabled: true,
+          start: "bad",
+          end: "07:00",
+          days: [1, 1, 9, "x"],
+        },
+        focus: { enabled: true, start: "09:00", end: "17:00", days: [] },
+      },
+    },
+  });
+  await flush();
+  const w = env.bell.getSettings().whisper;
+  assert.equal(w.bedtime.start, "22:00");
+  assert.deepEqual([...w.bedtime.days], [1]);
+  assert.deepEqual([...w.focus.days], []);
+  // A window with no weekdays never fires.
+  assert.equal(env.bell.inWhisperWindow(new Date(2026, 0, 5, 10, 0)), false);
 });
 
 test("whisper state machine: the schedule nudges, the user wins", async () => {

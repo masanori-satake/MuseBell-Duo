@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.2.0] - 2026-12-08
+
+### English
+
+- Whisper mode now has two named schedules, Bedtime and Focus, each with its own checkbox, times, and weekdays. Use only one if that is all you need; the other stays off and dimmed. Bedtime inherits the previous single schedule (every day), Focus starts off with weekdays 09:00–17:00 pre-filled, so checking its box is enough. A window that crosses midnight belongs to the day it starts. The manual switch is now labelled "Now"; flipping it by hand still wins for the rest of the window (except across a page reload: the first look after loading turns it back on if a window is active).
+
+### 日本語
+
+- ウィスパーモードの時間指定を「おやすみ」と「集中」の2枠にし、それぞれにチェックボックス、時刻、曜日を持たせた。片方だけ使う人はそちらにチェックを入れるだけで、もう片方はオフのまま薄く表示される。「おやすみ」は従来の時間指定をそのまま引き継ぎ（毎日）、「集中」は最初オフで平日9:00–17:00が入っているので、チェックを入れるだけで使える。日を跨ぐ時間帯は開始した曜日のものとして扱う。手動スイッチには「今すぐ」のラベルを付けた。手で切り替えれば、その時間帯の残りは利用者の意思が優先される点は従来通り（ただしページを再読み込みすると、時間帯の中では初回判定でオンに戻る）。
+
 ## [1.1.1] - 2026-12-08
 
 ### English
