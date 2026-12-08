@@ -479,7 +479,12 @@ test("whisper windows honour their weekdays", async () => {
     settings: {
       whisper: {
         bedtime: { enabled: true, start: "22:00", end: "07:00", days: [5] },
-        focus: { enabled: true, start: "09:00", end: "17:00", days: [1, 2, 3, 4, 5] },
+        focus: {
+          enabled: true,
+          start: "09:00",
+          end: "17:00",
+          days: [1, 2, 3, 4, 5],
+        },
       },
     },
   });
@@ -499,7 +504,12 @@ test("whisper slot merging validates days and times", async () => {
   const env = loadWatcher({
     settings: {
       whisper: {
-        bedtime: { enabled: true, start: "bad", end: "07:00", days: [1, 1, 9, "x"] },
+        bedtime: {
+          enabled: true,
+          start: "bad",
+          end: "07:00",
+          days: [1, 1, 9, "x"],
+        },
         focus: { enabled: true, start: "09:00", end: "17:00", days: [] },
       },
     },

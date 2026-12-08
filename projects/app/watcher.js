@@ -78,7 +78,11 @@
     if (!raw || typeof raw !== "object") return { ...def, days: [...def.days] };
     const ok = (v) => (/^\d{2}:\d{2}$/.test(v || "") ? v : null);
     const days = Array.isArray(raw.days)
-      ? [...new Set(raw.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
+      ? [
+          ...new Set(
+            raw.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6),
+          ),
+        ]
       : [...def.days];
     return {
       enabled: !!raw.enabled,
@@ -95,9 +99,13 @@
     // schedule (enabled + start/end) at the top level; that was
     // the night window, so it becomes bedtime, every day.
     const legacy =
-      !raw.bedtime &&
-      ("enabled" in raw || "start" in raw || "end" in raw)
-        ? { enabled: raw.enabled, start: raw.start, end: raw.end, days: d.bedtime.days }
+      !raw.bedtime && ("enabled" in raw || "start" in raw || "end" in raw)
+        ? {
+            enabled: raw.enabled,
+            start: raw.start,
+            end: raw.end,
+            days: d.bedtime.days,
+          }
         : raw.bedtime;
     return {
       on: !!raw.on,
