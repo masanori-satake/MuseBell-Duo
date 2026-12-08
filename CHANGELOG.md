@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.2.4] - 2026-12-09
+
+### English
+
+- Reconciled the canonical store listing text under `store-listing/` against the live store text (2026-12-09) and recorded the result in both files: the new listing text is not yet reflected in the published Chrome text (judged to be under review), the "keeps no history of your approvals" line is already in the published text (the previous note saying otherwise was wrong), and the Enter guard and seasonal costume/melody descriptions differ between the canonical text and the published text, with which one is correct still undecided, so the body text was left unchanged. No functional change, and no store submission for this version.
+
+### 日本語
+
+- ストア掲載文の正本（`store-listing/`）をストア側の現行文と照合し（2026-12-09）、結果を両ファイルに記録しました。新しい掲載文は Chrome 側の公開文にまだ反映されておらず（審査中と判断）、「承認の履歴は残しません」の一文は既に公開文に入っていました（「まだ入っていない」という旧注記は誤りでした）。Enterガードと季節の衣装・メロディーの仕様記述は正本と公開文で食い違っており、どちらが正かは未確定のため本文は書き換えていません。機能の変更はなく、この版はストアへ提出しません。
+
 ## [1.2.3] - 2026-12-08
 
 ### English
