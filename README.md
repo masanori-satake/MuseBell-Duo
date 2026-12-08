@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-1.2.0-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-1.2.1-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -61,7 +61,12 @@ A test button lets you hear and see a sample notification.
 
 ## Installation
 
-Not yet published on a store. To try it now:
+Install it from your browser's store:
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/dnlkphfhchcddfnhhdcjbdhfmlabhogf)
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/abncmnfgllppjkobnjigedhpjjcogejc)
+
+To try the development version instead:
 
 1. Download or clone this repository and unzip if needed.
 2. Open `chrome://extensions/` and turn on Developer mode.
@@ -140,7 +145,12 @@ Muse のページ右下の呼び鈴ボタンから開きます。設定は次の
 
 ### インストール
 
-ストア未公開です。今すぐ試すには：
+お使いのブラウザのストアからインストールできます。
+
+- [Chrome ウェブストア](https://chromewebstore.google.com/detail/dnlkphfhchcddfnhhdcjbdhfmlabhogf)
+- [Microsoft Edge アドオン](https://microsoftedge.microsoft.com/addons/detail/abncmnfgllppjkobnjigedhpjjcogejc)
+
+開発版を試す場合は、次の手順です。
 
 1. このリポジトリをダウンロード（またはクローン）し、必要なら展開します。
 2. `chrome://extensions/` を開き、デベロッパーモードを ON にします。
