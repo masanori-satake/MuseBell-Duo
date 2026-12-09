@@ -18,7 +18,7 @@
     ringCount: 1, // times the sound rings (the toast is sent once)
     reRing: "5", // re-ring while approval unanswered: 'off' | '3' | '5' | '10' (minutes)
     reRingCount: 1, // how many re-rings at most
-    enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt'
+    enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt' | 'meta'
     seasonPreview: "auto", // 'auto' (calendar) or a season id, to try one anytime
     // Whisper mode: while on, the ring is softer and the panel
     // answers with light (an edge glow) instead. `on` is the state
@@ -204,7 +204,7 @@
       reRingCount: [1, 2, 3].includes(raw.reRingCount)
         ? raw.reRingCount
         : DEFAULT_SETTINGS.reRingCount,
-      enterGuard: ["ctrl", "alt"].includes(raw.enterGuard)
+      enterGuard: ["ctrl", "alt", "meta"].includes(raw.enterGuard)
         ? raw.enterGuard
         : "off",
       seasonPreview:
@@ -724,7 +724,8 @@
   // sends the message, so a conversion Enter can send a half-written
   // message by accident. When enabled, plain Enter in the chat composer
   // inserts a newline instead of sending, and the chosen send key
-  // (Ctrl+Enter or Alt+Enter) sends. The IME
+  // (Ctrl+Enter, Alt+Enter, or Meta+Enter) sends, so the combo can
+  // match other apps. The IME
   // composition itself is never intercepted: a composing Enter always
   // passes through untouched, so conversion keeps working as usual.
   let sendingSyntheticEnter = false;
@@ -762,10 +763,17 @@
         )
       )
         return;
-      const sendCombo =
-        settings.enterGuard === "ctrl" ? e.ctrlKey || e.metaKey : e.altKey;
-      const otherCombo =
-        settings.enterGuard === "ctrl" ? e.altKey : e.ctrlKey || e.metaKey;
+      // Ctrl keeps accepting Meta too (the Mac habit); choosing Meta
+      // explicitly narrows the send key to Meta alone.
+      const mods = {
+        ctrl: e.ctrlKey || e.metaKey,
+        alt: e.altKey,
+        meta: e.metaKey,
+      };
+      const sendCombo = mods[settings.enterGuard];
+      const otherCombo = Object.entries(mods).some(
+        ([name, down]) => name !== settings.enterGuard && down,
+      );
       if (otherCombo && !sendCombo) return; // Not our key: leave it alone.
       if (sendCombo) {
         // A deliberate send: prefer the app's own send button. If there is

@@ -31,6 +31,7 @@
       skOff: "Enter（通常）",
       skCtrl: "Ctrl+Enter",
       skAlt: "Alt+Enter",
+      skMeta: "Meta+Enter（⌘/Win）",
       both: "音とメッセージ",
       sound: "音のみ",
       toast: "メッセージのみ",
@@ -62,6 +63,7 @@
       skOff: "Enter (default)",
       skCtrl: "Ctrl+Enter",
       skAlt: "Alt+Enter",
+      skMeta: "Meta+Enter (Cmd/Win)",
       both: "Sound and notification",
       sound: "Sound only",
       toast: "Notification only",
@@ -339,6 +341,7 @@
     ["off", L.skOff],
     ["ctrl", L.skCtrl],
     ["alt", L.skAlt],
+    ["meta", L.skMeta],
   ].forEach(([value, text]) => {
     const opt = document.createElement("option");
     opt.value = value;
@@ -585,7 +588,7 @@
       : "5";
     rrcSelect.value = String(s.reRingCount || 1);
     updateReRingState();
-    skSelect.value = ["off", "ctrl", "alt"].includes(s.enterGuard)
+    skSelect.value = ["off", "ctrl", "alt", "meta"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
     // A stored season hidden by the language filter (picked under

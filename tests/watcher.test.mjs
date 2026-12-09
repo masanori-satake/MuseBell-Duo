@@ -767,3 +767,17 @@ test("re-ring off schedules nothing; turning it off mid-wait cancels", async () 
   timers2.filter((t) => t.ms === 3 * 60000).forEach((t) => t.fn());
   assert.equal(w.notifyMessages().length, 1);
 });
+
+test("enter guard send key accepts ctrl/alt/meta, defaults off", async () => {
+  for (const value of ["ctrl", "alt", "meta"]) {
+    const env = loadWatcher({ settings: { enterGuard: value } });
+    await flush();
+    assert.equal(env.bell.getSettings().enterGuard, value);
+  }
+  const fresh = loadWatcher({ settings: {} });
+  await flush();
+  assert.equal(fresh.bell.getSettings().enterGuard, "off");
+  const bad = loadWatcher({ settings: { enterGuard: "win" } });
+  await flush();
+  assert.equal(bad.bell.getSettings().enterGuard, "off");
+});
