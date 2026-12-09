@@ -686,37 +686,64 @@
     return found;
   }
 
+  // Sidebar signal: the chat nav item carries a blue-dot badge and a
+  // notification count in its aria-label (real-machine probe on the Feed
+  // view, 2026-12-09: data-testid="hatch-nav-chat",
+  // aria-label="チャット、お知らせ1件", badge span
+  // data-testid="hatch-dock-chat-notification-badge"). The chat list is
+  // not rendered on non-chat views (Feed etc.), so this is the only
+  // unread signal there. The English label wording is unobserved, so do
+  // not depend on it: with the badge showing, take the label's first
+  // integer (or 1 when there is none); without the badge, trust the
+  // label only when it carries an explicit count phrase, so a plain
+  // 「チャット」 / "Chat" label never reads as unread.
+  function navUnreadCount() {
+    const badge = document.querySelectorAll(
+      '[data-testid="hatch-dock-chat-notification-badge"]',
+    )[0];
+    const nav = document.querySelectorAll('[data-testid="hatch-nav-chat"]')[0];
+    const label = nav ? nav.getAttribute("aria-label") || "" : "";
+    const m = label.match(/(\d+)/);
+    if (badge && isVisible(badge)) return m ? parseInt(m[1], 10) : 1;
+    if (m && /(お知らせ|notifications?|unread)/i.test(label))
+      return parseInt(m[1], 10);
+    return 0;
+  }
+
   function unreadCount() {
-    // Primary signal: the chat list's unread dots. Each dot is a span with
-    // a stable data-testid and aria-hidden="true" — it carries no label,
+    // Chat-list signal: the unread dots. Each dot is a span with a
+    // stable data-testid and aria-hidden="true" — it carries no label,
     // which is why the original label-based count read 0 forever once the
     // UI settled on this markup (real-machine check, 2026-12-02). One dot
     // means one chat with unread activity, so counting dots is the count.
+    // When no dots are rendered (older markup, or a numeric badge UI),
+    // fall back to labelled badges. Either way, take the max with the
+    // sidebar signal: on non-chat views the list is absent entirely, and
+    // max() keeps the count stable across view transitions, so moving
+    // Feed -> Chat -> Feed does not false-ring.
     const dots = document.querySelectorAll(
       '[data-testid="hatch-chat-switcher-unread-indicator"]',
     );
+    let listCount = 0;
     if (dots.length > 0) {
-      let total = 0;
       dots.forEach((el) => {
-        if (isVisible(el)) total += 1;
+        if (isVisible(el)) listCount += 1;
       });
-      return total;
+    } else {
+      const labelled = document.querySelectorAll(
+        '[aria-label*="unread" i], [aria-label*="未読"]',
+      );
+      labelled.forEach((el) => {
+        if (!isVisible(el)) return;
+        // Count leaf-most labels only: a badge inside a labelled ancestor
+        // would otherwise count the same unread twice.
+        if (el.querySelector('[aria-label*="unread" i], [aria-label*="未読"]'))
+          return;
+        const m = (el.getAttribute("aria-label") || "").match(/(\d+)/);
+        listCount += m ? parseInt(m[1], 10) : 1;
+      });
     }
-    // Fallback: labelled badges (older markup, or a numeric badge UI).
-    let total = 0;
-    const labelled = document.querySelectorAll(
-      '[aria-label*="unread" i], [aria-label*="未読"]',
-    );
-    labelled.forEach((el) => {
-      if (!isVisible(el)) return;
-      // Count leaf-most labels only: a badge inside a labelled ancestor
-      // would otherwise count the same unread twice.
-      if (el.querySelector('[aria-label*="unread" i], [aria-label*="未読"]'))
-        return;
-      const m = (el.getAttribute("aria-label") || "").match(/(\d+)/);
-      total += m ? parseInt(m[1], 10) : 1;
-    });
-    return total;
+    return Math.max(listCount, navUnreadCount());
   }
 
   // ---- Enter guard (opt-in) ----

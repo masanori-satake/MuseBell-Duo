@@ -430,6 +430,96 @@ test("unread dots take precedence over labelled badges", async () => {
   assert.equal(w.notifyMessages().length, 0);
 });
 
+test("sidebar nav badge rings on non-chat views (no chat list)", async () => {
+  const w = loadWatcher();
+  // Feed view: no switcher dots rendered; the sidebar chat item carries
+  // the blue-dot badge and the count in its aria-label (2026-12-09 probe).
+  const nav = el("a", {
+    "data-testid": "hatch-nav-chat",
+    "aria-label": "チャット",
+  });
+  w.body.appendChild(nav);
+  await flush();
+  await flush();
+  const badge = el("span", {
+    "data-testid": "hatch-dock-chat-notification-badge",
+  });
+  nav.appendChild(badge);
+  nav.setAttribute("aria-label", "チャット、お知らせ1件");
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+  // Count grows while staying on the Feed view: rings again.
+  nav.setAttribute("aria-label", "チャット、お知らせ2件");
+  w.tick();
+  assert.equal(w.notifyMessages().length, 2);
+});
+
+test("view transitions do not false-ring (nav and dots agree)", async () => {
+  const w = loadWatcher();
+  const nav = el("a", {
+    "data-testid": "hatch-nav-chat",
+    "aria-label": "チャット、お知らせ1件",
+  });
+  const badge = el("span", {
+    "data-testid": "hatch-dock-chat-notification-badge",
+  });
+  nav.appendChild(badge);
+  w.body.appendChild(nav);
+  await flush();
+  await flush();
+  // Baseline on Feed (nav=1, dots absent). Move to Chat: the list renders
+  // one dot for the same unread — no ring.
+  const dot = el("span", {
+    "data-testid": "hatch-chat-switcher-unread-indicator",
+  });
+  w.body.appendChild(dot);
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  // Read it: badge and dot both clear — re-baseline, no ring.
+  badge.remove();
+  nav.setAttribute("aria-label", "チャット");
+  dot.remove();
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  // Back on Feed, a new unread arrives: rings exactly once.
+  nav.appendChild(badge);
+  nav.setAttribute("aria-label", "チャット、お知らせ1件");
+  w.tick();
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("plain nav label without badge or count phrase is not unread", async () => {
+  const w = loadWatcher();
+  const nav = el("a", {
+    "data-testid": "hatch-nav-chat",
+    "aria-label": "Chat",
+  });
+  w.body.appendChild(nav);
+  await flush();
+  await flush();
+  // A stray integer with no badge and no count phrase must not ring.
+  nav.setAttribute("aria-label", "Chat 2");
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  // Badge alone (label carries no parseable count) counts as one.
+  nav.appendChild(
+    el("span", { "data-testid": "hatch-dock-chat-notification-badge" }),
+  );
+  nav.setAttribute("aria-label", "Chat");
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
 test("an edit form with the input beside the button row does not ring", async () => {
   const w = loadWatcher();
   const form = el("form", {}, "", [

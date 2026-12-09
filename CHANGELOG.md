@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.2.6] - 2026-12-09
+
+### English
+
+- Fixed background-chat alerts not ringing on non-chat views such as the Feed. The chat list (and its unread dots) is not rendered there, so the bell now also reads the sidebar chat item's notification badge and count, and takes the larger of the two signals. Moving between views does not ring for the same unread twice.
+
+### 日本語
+
+- フィードなどチャット以外の画面で、別のチャットのアラートが鳴らなかった問題を直しました。その画面ではチャット一覧（と未読ドット）が描かれていないため、サイドバーのチャット項目の通知バッジと件数も読み取り、2つの信号の大きい方を未読数とします。画面を行き来しても、同じ未読で二重に鳴ることはありません。
+
 ## [1.2.5] - 2026-12-09
 
 ### English
