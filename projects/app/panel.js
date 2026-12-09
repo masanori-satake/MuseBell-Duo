@@ -588,9 +588,7 @@
       : "5";
     rrcSelect.value = String(s.reRingCount || 1);
     updateReRingState();
-    skSelect.value = ["off", "ctrl", "alt", "meta"].includes(
-      s.enterGuard,
-    )
+    skSelect.value = ["off", "ctrl", "alt", "meta"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
     // A stored season hidden by the language filter (picked under

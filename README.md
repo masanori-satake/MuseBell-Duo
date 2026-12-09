@@ -52,7 +52,7 @@ Open the floating bell button at the bottom-right of the Muse page. The settings
 | Delivery              | Sound only, message (OS notification) only, or both                                                                                                                                                                                               |
 | Rings                 | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                                                                                      |
 | Re-ring if unanswered | If an approval prompt is still waiting after 3, 5 or 10 minutes (or off), ring again, up to the chosen number of re-rings. Answering cancels it at once                                                                                           |
-| Send key              | Enter (default), Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win). With a combo chosen, plain Enter inserts a newline (for IME users)                                                                                                                                     |
+| Send key              | Enter (default), Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win). With a combo chosen, plain Enter inserts a newline (for IME users)                                                                                                               |
 | Call bell display     | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                                                                              |
 | Whisper mode          | A switch quiets the ring anytime (handy for a nap or a meeting); two named schedules — Bedtime and Focus, each with its own weekdays — can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
 
@@ -136,7 +136,7 @@ Muse のページ右下の呼び鈴ボタンから開きます。設定は次の
 | 通知方法         | 音のみ／メッセージのみ／両方                                                                                                                                                                  |
 | 鳴動回数         | 音を鳴らす回数（1回／2回／3回）。メッセージは1回だけ。気づいて戻ってきたら繰り返しは止まります                                                                                                |
 | 未承認時の再鳴動 | 承認待ちが3分／5分／10分続いたら（またはオフ）、選んだ回数までもう一度鳴らします。承認すればその時点で取り消されます                                                                          |
-| 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter／Meta+Enter（⌘/Win）。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                                                             |
+| 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter／Meta+Enter（⌘/Win）。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                                        |
 | 呼び鈴の表示     | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                                                                    |
 | ウィスパーモード | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。「おやすみ」「集中」の2つの時間帯（曜日指定つき）で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |
 
