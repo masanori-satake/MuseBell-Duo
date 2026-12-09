@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.2.5] - 2026-12-09
+
+### English
+
+- The Enter guard's send key now also offers Meta+Enter (Cmd/Win), alongside Enter (default), Ctrl+Enter, and Alt+Enter, so the combination can match other apps or avoid a combo another app already uses. Choosing Ctrl still accepts Meta as before; choosing Meta narrows the send key to Meta alone. With a combination chosen, plain Enter inserts a newline in the composer.
+
+### 日本語
+
+- Enterガードの送信キーに Meta+Enter（⌘/Win）を追加しました。Enter（通常）／Ctrl+Enter／Alt+Enter と合わせて、他のアプリと組み合わせを揃えたり、他のアプリで使っている組み合わせを避けたりできます。Ctrl を選んだ場合は従来どおり Meta でも送信でき、Meta を選ぶと Meta のみに絞られます。組み合わせを選ぶと、入力欄の Enter は改行になります。
+
 ## [1.2.4] - 2026-12-09
 
 ### English
