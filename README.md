@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-1.2.5-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-1.2.6-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 
@@ -32,7 +32,7 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 - **Approval / input alerts** — when a dialog that needs your decision (approval, confirmation, a code entry) appears, you are called immediately. If it is still unanswered after a few minutes, the bell rings again (configurable), so one missed ring while away does not leave Muse waiting — and it never rings again once you have answered.
 - **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the post lands are you called.
-- **Background chat alerts** — when a post lands in another chat, you are called even while you are looking at the main chat.
+- **Background chat alerts** — when a post lands in another chat, you are called even while you are looking at the main chat or another view such as the Feed.
 - **Standing guard, visibly** — once a busy period passes your threshold, the dot on the bell button blinks amber: a completion ring is now promised, so you can leave the screen and still be called when it finishes.
 - **Sound or message notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
 - **Enter guard (optional)** — for IME users, whose Enter both confirms a conversion and sends: make Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win) the send key, so it can match your other apps, and plain Enter just inserts a newline. No more accidental sends.
@@ -117,7 +117,7 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 - **承認・入力のアラート** — 判断が必要なダイアログ（承認、確認、コード入力など）が出たら、その場で呼びます。数分たっても未承認のままなら、もう一度鳴らします（設定可能）。離席中に聞き逃しても Muse を待たせ続けません。承認した後に鳴ることはありません。
 - **閾値つきの完了アラート** — 短い応答では鳴りません。処理中があなたの閾値（例：3分）以上続いてから、応答が出た時だけ呼びます。
 - **見張り中が目に見える** — 処理中のまま閾値を超えたら、呼び鈴ボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
-- **別のチャットのアラート** — 他のチャットに投稿が届けば、見ているのがメインチャットでも呼びます。
+- **別のチャットのアラート** — 他のチャットに投稿が届けば、見ているのがメインチャットでも、フィードなど別の画面でも呼びます。
 - **音やメッセージの通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
 - **Enterガード（任意）** — 日本語入力では漢字の確定も送信も Enter なので、誤って送信することがよくあります。送信キーを Ctrl+Enter、Alt+Enter、Meta+Enter（⌘/Win）のいずれかに変えると、他のアプリと揃えられます。Enter は改行だけになります。
 - **季節の衣装替えとメロディ** — 季節の行事の日には呼び鈴ボタンが衣装替えし（クリスマスはサンタ帽、ハロウィンはかぼちゃの顔）、呼び鈴の音が短い季節のメロディになります。季節のセットは表示言語によって変わります（日本語は正月の鏡餅、桜、七夕、お月見など。英語はバレンタイン、イースターなど）。バレンタインには、鳴った時に小さなハートが浮かびます。設定の「呼び鈴の表示」で、いつでも好きな季節を試せます。その日を待つ必要も、時計を変える必要もありません。
