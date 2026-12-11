@@ -1109,7 +1109,12 @@
     pendingSidechat = null;
   }
   let questionBaselineDone = false;
-  const seenDialogs = new Map(); // fingerprint -> element
+  // fingerprint -> how many identical cards are currently seen. The
+  // count matters: a second card with exactly the same wording as
+  // an unanswered first one is a new prompt and must ring again
+  // (observed 2026-12-12), while a re-render of the same card
+  // keeps the count and stays quiet.
+  const seenDialogs = new Map();
 
   function fingerprint(el) {
     // The detected element can be just the button row, whose text
@@ -1119,11 +1124,16 @@
     // schedule. Widen to the surrounding card (bounded like the
     // prompt detection) so the description distinguishes cards.
     let node = el;
+    const ownButtons = el.querySelectorAll("button").length;
     for (let depth = 0; depth < 3; depth++) {
       const parent = node.parentElement;
       if (!parent) break;
+      // Stop at a parent holding other cards' buttons: widening
+      // into the whole stream would make two identical cards
+      // share one fingerprint of the combined text, and the
+      // second card would ring for both.
       if (
-        parent.querySelectorAll("button").length > 6 ||
+        parent.querySelectorAll("button").length !== ownButtons ||
         (parent.textContent || "").length > 1500
       )
         break;
@@ -1252,36 +1262,35 @@
     const approvals = detectApprovals();
     const questions = detectQuestions(approvals);
     setAttention(approvals.length + questions.length > 0);
-    const currentKeys = new Set();
-    approvals.forEach((el) => {
+    const currentCounts = new Map();
+    const noteCard = (el, kind) => {
       const key = fingerprint(el);
-      currentKeys.add(key);
-      if (!seenDialogs.has(key)) {
-        seenDialogs.set(key, el);
-        if (settings.events.approval) {
-          notify("approval", t.approvalTitle, t.approvalMessage);
-          scheduleReRings(key);
-        }
-      }
-    });
-    questions.forEach((el) => {
-      const key = fingerprint(el);
-      currentKeys.add(key);
-      if (!seenDialogs.has(key)) {
-        seenDialogs.set(key, el);
-        if (questionBaselineDone && settings.events.approval) {
-          notify("question", t.questionTitle, t.questionMessage);
-          scheduleReRings(key);
-        }
-      }
-    });
+      const occurrence = currentCounts.get(key) || 0;
+      currentCounts.set(key, occurrence + 1);
+      const alreadySeen = seenDialogs.get(key) || 0;
+      if (occurrence < alreadySeen) return;
+      seenDialogs.set(key, occurrence + 1);
+      if (!settings.events.approval) return;
+      if (kind === "question" && !questionBaselineDone) return;
+      notify(
+        kind,
+        kind === "question" ? t.questionTitle : t.approvalTitle,
+        kind === "question" ? t.questionMessage : t.approvalMessage,
+      );
+      scheduleReRings(key);
+    };
+    approvals.forEach((el) => noteCard(el, "approval"));
+    questions.forEach((el) => noteCard(el, "question"));
     questionBaselineDone = true;
     for (const key of [...seenDialogs.keys()]) {
-      if (!currentKeys.has(key)) {
+      const current = currentCounts.get(key) || 0;
+      if (current === 0) {
         seenDialogs.delete(key);
         // Answered (or replaced by a new prompt, which rings and
         // schedules on its own): this dialog's re-rings are done.
         cancelReRings(key);
+      } else if (current < seenDialogs.get(key)) {
+        seenDialogs.set(key, current);
       }
     }
 

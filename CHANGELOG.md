@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.4] - 2026-12-12
+
+### English
+
+- A second question card with exactly the same wording and options as an unanswered first one now rings again. Cards were tracked by wording alone, so the repeat looked like the same card and stayed silent. Identical cards are now counted: a new card beyond the count already seen rings, while a re-render of the same card does not. The same fix covers identical approval cards arriving in a row.
+
+### 日本語
+
+- 文面と選択肢がまったく同じ質問カードが、未回答の前のカードが残った状態でもう一度出たとき、鳴るようになりました。カードを文面だけで見分けていたため、繰り返しが同じカードと判定されて無音になっていました。同一文面のカードを数えるようにし、既に見た数を超えて新しいカードが増えたときだけ鳴らします。再描画で同じカードが作り直されても二重には鳴りません。同一文面の承認カードが続く場合も同じ修正で鳴ります。
+
 ## [1.3.3] - 2026-12-12
 
 ### English
