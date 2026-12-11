@@ -964,15 +964,30 @@
     // sidebar signal: on non-chat views the list is absent entirely, and
     // max() keeps the count stable across view transitions, so moving
     // Feed -> Chat -> Feed does not false-ring.
-    const dots = document.querySelectorAll(
+    //
+    // The chat list rows carry their own dot
+    // (data-testid="hatch-side-chat-unread-indicator", real-machine
+    // probe 2026-12-12): while the list is visible that row dot is the
+    // ONLY unread signal — the nav label stays plain 「チャット」, the
+    // dock badge is absent, and no switcher dots render. Count those
+    // rows too. Switcher dots and row dots describe the same unread
+    // chats when both render, so take the max of the two rather than
+    // the sum, for the same no-double-count reason as the sidebar max.
+    const countVisible = (selector) => {
+      let n = 0;
+      document.querySelectorAll(selector).forEach((el) => {
+        if (isVisible(el)) n += 1;
+      });
+      return n;
+    };
+    const switcherDots = countVisible(
       '[data-testid="hatch-chat-switcher-unread-indicator"]',
     );
-    let listCount = 0;
-    if (dots.length > 0) {
-      dots.forEach((el) => {
-        if (isVisible(el)) listCount += 1;
-      });
-    } else {
+    const rowDots = countVisible(
+      '[data-testid="hatch-side-chat-unread-indicator"]',
+    );
+    let listCount = Math.max(switcherDots, rowDots);
+    if (listCount === 0) {
       const labelled = document.querySelectorAll(
         '[aria-label*="unread" i], [aria-label*="未読"]',
       );

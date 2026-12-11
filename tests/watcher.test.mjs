@@ -543,6 +543,107 @@ test("unread dots (data-testid, no label) ring the background-chat bell", async 
   );
 });
 
+test("chat-list row dots ring the background-chat bell", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  // Chat view with the list visible (2026-12-12 probe): the row dot is
+  // the only signal — nav label plain, no dock badge, no switcher dots.
+  const nav = el("a", {
+    "data-testid": "hatch-nav-chat",
+    "aria-label": "チャット",
+  });
+  w.body.appendChild(nav);
+  await flush();
+  await flush();
+  const row = el("div", { "data-testid": "hatch-thread-row" }, "", [
+    el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
+  ]);
+  w.body.appendChild(row);
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("row dots and switcher dots do not double-count the same unread", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-chat-switcher-unread-indicator" }),
+  );
+  await flush();
+  await flush();
+  // The same unread also renders as a list-row dot: still one, no ring.
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
+  );
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.equal(w.notifyMessages().length, 0);
+  // A second unread chat appears in both renderings: rings exactly once.
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-chat-switcher-unread-indicator" }),
+  );
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
+  );
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("list view and feed view transitions do not false-ring (row dots)", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  // Feed view: nav badge says one unread, no list rendered.
+  const nav = el("a", {
+    "data-testid": "hatch-nav-chat",
+    "aria-label": "チャット、お知らせ1件",
+  });
+  const badge = el("span", {
+    "data-testid": "hatch-dock-chat-notification-badge",
+  });
+  nav.appendChild(badge);
+  w.body.appendChild(nav);
+  await flush();
+  await flush();
+  // Move to Chat: badge clears, the same unread is one row dot — no ring.
+  badge.remove();
+  nav.setAttribute("aria-label", "チャット");
+  const rowDot = el("span", {
+    "data-testid": "hatch-side-chat-unread-indicator",
+  });
+  w.body.appendChild(rowDot);
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.equal(w.notifyMessages().length, 0);
+  // Back on Feed with the same unread: nav signal returns — still no ring.
+  rowDot.remove();
+  nav.appendChild(badge);
+  nav.setAttribute("aria-label", "チャット、お知らせ1件");
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.equal(w.notifyMessages().length, 0);
+  // A new unread on the list view rings exactly once.
+  badge.remove();
+  nav.setAttribute("aria-label", "チャット");
+  w.body.appendChild(rowDot);
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
+  );
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
 test("unread dots take precedence over labelled badges", async () => {
   const w = loadWatcher();
   const dot = el("span", {
