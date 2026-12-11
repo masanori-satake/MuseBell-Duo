@@ -176,6 +176,7 @@
     .whisperRow { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
     .whisperRow input[type="time"] { flex: 1; min-width: 0; padding: 4px; border-radius: 6px; border: 1px solid #B9CCE0; background: transparent; color: inherit; font: inherit; }
     .whisperRow input[type="checkbox"] { accent-color: #1E4A7A; }
+    .whisperRow label { cursor: pointer; }
     .slotName { flex: none; min-width: 52px; }
     .slotOff { opacity: .45; }
     .dayChips { display: flex; gap: 4px; margin: 0 0 8px 22px; }
@@ -478,11 +479,16 @@
       return btn;
     });
     body.append(row, chips);
-    // A window whose checkbox is off is visibly out of play:
-    // dimmed, and its times and weekdays cannot be edited.
+    // A window whose checkbox is off is visibly out of play: its
+    // times and weekdays are dimmed and cannot be edited. The
+    // checkbox and its label stay at full strength — they are how
+    // the window is turned on, and dimming them reads as "cannot
+    // be selected" (real-machine feedback, 2026-12-12).
     function refresh() {
       const off = !check.checked;
-      row.classList.toggle("slotOff", off);
+      start.classList.toggle("slotOff", off);
+      sep.classList.toggle("slotOff", off);
+      end.classList.toggle("slotOff", off);
       chips.classList.toggle("slotOff", off);
       start.disabled = off;
       end.disabled = off;
