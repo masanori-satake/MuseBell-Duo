@@ -7,11 +7,13 @@ All notable changes to MuseBell-Duo are documented here.
 
 ### English
 
+- Fixed the open chat's own approval or question card also toasting as "Activity in a background chat": while a card on this page needs attention, a sidebar badge increase only updates the unread baseline and does not ring as another chat. The approval/question ring itself is unchanged, and a later increase after the card is gone rings as before.
 - The whisper-mode window checkboxes (Bedtime / Focus) and their labels no longer grey out while unchecked, which read as "cannot be selected"; only the times and weekdays under them dim.
 - Fixed question cards not ringing at all. The real card keeps its question mark in the message bubble above the option row, and an option label that merely starts with an approval word (for example 「承認の音でした」) was rejected as an approval action; detection now follows the real structure and only labels that are themselves an approve/deny action disqualify a row. Question cards already in the stream when the page loads, and answered cards that stay visible, do not ring; only a newly appearing question does, once.
 
 ### 日本語
 
+- 開いているチャット自身の承認カード／質問カードが「別のチャットに動きがあります」とも通知されていた問題を直しました。このページに注意が必要なカードがある間、サイドバーのバッジ増加は未読の基準値を更新するだけで、別のチャットとしては鳴らしません。承認・質問そのものの鳴動は従来通りで、カードが無くなった後の増加は従来通り鳴ります。
 - ウィスパーモードの「おやすみ」「集中」のチェックボックスとラベルが、未チェック時にグレー表示にならないようにしました（選択できないように見えるため）。グレーになるのは配下の時刻と曜日だけです。
 - 質問カードで音が鳴らなかった問題を直しました。実際のカードでは疑問符は選択肢の行ではなく、その上のメッセージバブル本文にあり、また「承認の音でした」のように承認の語で始まるだけの選択肢ラベルが承認操作と誤判定されて弾かれていました。検知を実際の構造に合わせ、ラベル自体が承認・拒否の操作である場合だけを除外します。ページ読み込み時にすでに表示されている質問カードや、回答済みで残っているカードでは鳴らさず、新しく現れた質問でだけ一度鳴ります。
 

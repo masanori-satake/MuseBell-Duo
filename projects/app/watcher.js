@@ -1262,11 +1262,18 @@
     }
 
     // Background chat unread activity. The first sweep only sets a baseline.
+    // While this page itself needs attention (an approval or question
+    // card is up), a badge increase is that same prompt surfacing in
+    // the sidebar, not another chat: update the baseline silently so
+    // it does not ring as "activity in a background chat" (observed
+    // 2026-12-12: approving in the open side chat toasted as another
+    // chat). The approval/question ring itself is unaffected.
+    const attentionActive = approvals.length + questions.length > 0;
     const unread = unreadCount();
     if (lastUnread === null) {
       lastUnread = unread;
     } else if (unread > lastUnread) {
-      if (settings.events.sidechat) {
+      if (settings.events.sidechat && !attentionActive) {
         notify("sidechat", t.sidechatTitle, t.sidechatMessage);
       }
       lastUnread = unread;

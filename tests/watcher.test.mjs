@@ -399,6 +399,62 @@ test("an unread-count increase rings the background-chat bell", async () => {
   );
 });
 
+test("unread increase during an approval card does not ring as another chat", async () => {
+  const w = loadWatcher();
+  const badge = el("span", { "aria-label": "3 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  // Approval card appears in the open chat and the sidebar badge
+  // grows for that same prompt: only the approval rings.
+  const card = el("div", {}, "", [button("許可する"), button("許可しない")]);
+  w.body.appendChild(card);
+  badge.setAttribute("aria-label", "4 unread chats");
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+  // Still up: a further increase stays silent (baseline only).
+  badge.setAttribute("aria-label", "5 unread chats");
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+  // Card answered and gone: a later increase is a real background
+  // chat again and rings as before.
+  card.remove();
+  w.tick();
+  badge.setAttribute("aria-label", "6 unread chats");
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "sidechat"],
+  );
+});
+
+test("unread increase during a question card does not ring as another chat", async () => {
+  const w = loadWatcher();
+  const badge = el("span", { "aria-label": "1 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  const bubble = el("div", { class: "hatch-chat-groupable-bubble" }, "", [
+    el("div", {}, "どちらにしますか？"),
+    el("div", {}, "", [
+      el("div", {}, "", [button("案Aで進める"), button("案Bで進める")]),
+    ]),
+  ]);
+  w.body.appendChild(bubble);
+  badge.setAttribute("aria-label", "2 unread chats");
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+});
+
 test("unread dots (data-testid, no label) ring the background-chat bell", async () => {
   const w = loadWatcher();
   const dot = () =>
