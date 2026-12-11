@@ -68,6 +68,21 @@ test("whisper windows are bedtime and focus with weekday chips", () => {
   }
 });
 
+test("whisper slot checkbox and label are never dimmed", () => {
+  // Only the subordinate settings (times, separator, weekday
+  // chips) grey out while a window is off; dimming the checkbox
+  // and its label reads as "cannot be selected".
+  assert.ok(!source.includes('row.classList.toggle("slotOff"'));
+  for (const s of [
+    'start.classList.toggle("slotOff", off)',
+    'sep.classList.toggle("slotOff", off)',
+    'end.classList.toggle("slotOff", off)',
+    'chips.classList.toggle("slotOff", off)',
+  ]) {
+    assert.ok(source.includes(s), `panel.js includes ${s}`);
+  }
+});
+
 test("panel scrolls internally with a reserved scrollbar gutter", () => {
   assert.ok(source.includes("scrollbar-gutter: stable"));
   assert.ok(source.includes("overflow-y: auto"));
