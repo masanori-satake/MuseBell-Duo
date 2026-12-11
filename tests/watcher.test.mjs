@@ -242,9 +242,20 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
     disconnect() {}
   }
 
+  // Fake clock for Date.now(): the watcher settles its unread
+  // baseline for a few seconds after the first sweep, and each
+  // tick() below is one 2s interval sweep, so tick advances time.
+  // The Date constructor itself stays real (season/whisper math).
+  let fakeNow = 1700000000000;
+  class FakeDate extends Date {
+    static now() {
+      return fakeNow;
+    }
+  }
   const context = vm.createContext({
     window: windowStub,
     document: documentStub,
+    Date: FakeDate,
     navigator: { language: "ja-JP" },
     chrome: chromeStub,
     Element: ElementStub,
@@ -263,7 +274,15 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
     body,
     messages,
     events,
-    tick: () => intervalCallback && intervalCallback(),
+    tick: () => {
+      fakeNow += 2000;
+      if (intervalCallback) intervalCallback();
+    },
+    // Move the fake clock without sweeping (e.g. past the unread
+    // settle window that follows the first sweep).
+    advance: (ms) => {
+      fakeNow += ms;
+    },
     fireStorageChange: (next) =>
       storageListener &&
       storageListener({ "musebell.settings.v1": { newValue: next } }, "local"),
@@ -399,6 +418,7 @@ test("an unread-count increase rings the background-chat bell", async () => {
   w.body.appendChild(badge);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   badge.setAttribute("aria-label", "5 unread chats");
   w.tick();
   // Grace period first: nothing yet, then the ring sounds.
@@ -453,6 +473,7 @@ test("unread increase during a question card does not ring as another chat", asy
   w.body.appendChild(badge);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   const bubble = el("div", { class: "hatch-chat-groupable-bubble" }, "", [
     el("div", {}, "どちらにしますか？"),
     el("div", {}, "", [
@@ -475,6 +496,7 @@ test("badge bump just before an approval card does not toast as another chat", a
   w.body.appendChild(badge);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   // The badge grows first (the 2026-12-12 real-device order): the
   // background-chat ring is only pending, not yet sounded.
   badge.setAttribute("aria-label", "4 unread chats");
@@ -499,6 +521,7 @@ test("further unread increases during the grace period fold into one ring", asyn
   w.body.appendChild(badge);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   badge.setAttribute("aria-label", "2 unread chats");
   w.tick();
   badge.setAttribute("aria-label", "4 unread chats");
@@ -517,6 +540,7 @@ test("unread read during the grace period does not ring", async () => {
   w.body.appendChild(badge);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   badge.setAttribute("aria-label", "2 unread chats");
   w.tick();
   // Read before the grace period ends: back to the baseline.
@@ -534,6 +558,7 @@ test("unread dots (data-testid, no label) ring the background-chat bell", async 
   w.body.appendChild(dot());
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   w.body.appendChild(dot());
   w.tick();
   fireSidechatGrace(timers);
@@ -555,6 +580,7 @@ test("chat-list row dots ring the background-chat bell", async () => {
   w.body.appendChild(nav);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   const row = el("div", { "data-testid": "hatch-thread-row" }, "", [
     el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
   ]);
@@ -575,6 +601,7 @@ test("row dots and switcher dots do not double-count the same unread", async () 
   );
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   // The same unread also renders as a list-row dot: still one, no ring.
   w.body.appendChild(
     el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
@@ -672,6 +699,7 @@ test("sidebar nav badge rings on non-chat views (no chat list)", async () => {
   w.body.appendChild(nav);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   const badge = el("span", {
     "data-testid": "hatch-dock-chat-notification-badge",
   });
@@ -740,6 +768,7 @@ test("plain nav label without badge or count phrase is not unread", async () => 
   w.body.appendChild(nav);
   await flush();
   await flush();
+  w.advance(10000); // past the post-load unread settle window
   // A stray integer with no badge and no count phrase must not ring.
   nav.setAttribute("aria-label", "Chat 2");
   w.tick();
@@ -1176,6 +1205,60 @@ test("a question card already in the stream at load does not ring", async () => 
   assert.equal(w.notifyMessages().length, 0);
 });
 
+test("an unanswered question left over at load holds no attention", async () => {
+  const w = loadWatcher();
+  // Reload with an unanswered question still in the stream
+  // (2026-12-12): no ring, and the attention dot stays off too.
+  w.body.appendChild(realQuestionCard());
+  await flush();
+  await flush();
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+  // A genuinely new question rings and holds the dot...
+  const card = questionCard();
+  w.body.appendChild(card);
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  assert.equal(w.bell.isAttention(), true);
+  // ...and answering it clears the dot even though the leftover
+  // card is still sitting unanswered in the stream.
+  card.remove();
+  w.tick();
+  assert.equal(w.bell.isAttention(), false);
+});
+
+test("unread rendered late after load does not toast; a later increase rings", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  await flush();
+  await flush();
+  // The chat list finishes rendering a beat after the first sweep:
+  // a pre-existing unread dot appears, but it was already there
+  // before the reload, so no background-chat toast.
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
+  );
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.equal(w.notifyMessages().length, 0);
+  // After the settle window, a further increase is a real new
+  // unread in another chat and rings as before.
+  w.advance(10000);
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
+  );
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
 test("an answered question card does not ring or hold attention", async () => {
   const w = loadWatcher();
   await flush();
@@ -1257,6 +1340,38 @@ test("a second identical approval card rings while the first waits", async () =>
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["approval", "approval"],
+  );
+});
+
+test("approving does not re-ring a leftover unanswered question", async () => {
+  const w = loadWatcher();
+  // An unanswered question is left in the stream (baseline, silent).
+  const question = realQuestionCard();
+  w.body.appendChild(question);
+  await flush();
+  await flush();
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  // An approval card arrives and rings; the stream re-renders and
+  // the leftover question drops out of detection for a sweep
+  // (virtualised list), then the user approves and it comes back.
+  const approval = approvalCard();
+  w.body.appendChild(approval);
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+  question.remove();
+  w.tick();
+  approval.remove();
+  w.body.appendChild(realQuestionCard());
+  w.tick();
+  // The returning leftover is the same old question, not a new one:
+  // no "question" toast after approving (observed 2026-12-12).
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
   );
 });
 
