@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.2] - 2026-12-12
+
+### English
+
+- The background-chat toast could still appear for the open chat's own approval card when the sidebar badge grew a beat before the card was detected. A background-chat ring now waits a few seconds before sounding: if an approval or question card appears on this page meanwhile, the pending ring is cancelled and only the baseline moves. Further unread increases during the wait fold into one ring, and unread that is read during the wait does not ring. A real background chat still rings, a few seconds later.
+
+### 日本語
+
+- 開いているチャット自身の承認カードでも、サイドバーのバッジがカードの検知より少し先に増えると「別のチャットに動きがあります」のトーストが出ることがありました。別のチャットの通知は数秒待ってから鳴らすようにし、その間にこのページに承認カード／質問カードが現れたら、保留中の通知を取り消して未読の基準値だけを更新します。待っている間の未読の増加は1回の通知にまとめ、待っている間に既読になった分は鳴らしません。本当の別チャットの動きは、数秒遅れて従来通り鳴ります。
+
 ## [1.3.1] - 2026-12-12
 
 ### English
