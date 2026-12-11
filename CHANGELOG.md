@@ -3,6 +3,18 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.0] - 2026-12-12
+
+### English
+
+- The bell now rings differently for each moment, keeping the seasonal melody's timbre: approval plays the melody as written, a question card (pick an option) plays it slower and ends on a rising tail so you can tell "just tap" from "needs thought" without looking, completion is short, and background-chat activity is one soft note. Question cards are recognised only with confidence (option buttons sharing a row, a question mark in the card, no text field); anything ambiguous rings as approval, and re-rings keep the approval sound.
+- Added a volume slider (0–100, default 100 = the original loudness) and "Ring louder while away" (on by default): while the tab is hidden or the window is inactive the ring is a little louder, capped, so the call carries to wherever you went. Whisper mode takes precedence over the away boost.
+
+### 日本語
+
+- 瞬間ごとに呼び鈴の鳴り方を変えました。季節メロディの音色は保ちつつ、承認はメロディそのまま、質問カード（選択肢への回答）は少しゆっくりで最後が上がる問いかけ調、完了は短く、別のチャットの動きは控えめな一音です。画面を見なくても「押すだけか、考える必要があるか」が分かります。質問カードは確信が持てる場合だけ（選択肢ボタンが並び、カード内に疑問符があり、入力欄がない）質問として扱い、判定に迷うものは承認の音になります。再鳴動は承認の音のままです。
+- 音量スライダー（0〜100、既定100＝従来の大きさ）と「離席中は音量を上げる」（既定オン）を追加しました。タブが見えていない、またはウィンドウが非アクティブのとき、呼び鈴を少し大きく鳴らします（上限あり）。ウィスパーモード中はそちらが優先されます。
+
 ## [1.2.6] - 2026-12-09
 
 ### English
