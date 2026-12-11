@@ -787,70 +787,134 @@
   // sound (it asks for thought, not a tap), but only when the card
   // is recognisable with confidence — anything ambiguous keeps the
   // approval sound, so an approval can never be misread as a mere
-  // question. Confident means all of: 2-6 option buttons sharing a
-  // parent that holds nothing but those buttons, every label short
-  // and non-empty, none of them an approve/deny word, a question
-  // mark in the surrounding card text, and no text field (that
-  // would be an edit form). A modal dialog with the same shape
-  // counts too.
-  function optionRowButtons(el) {
-    const buttons = [...el.querySelectorAll("button")].filter(isVisible);
-    if (buttons.length < 2 || buttons.length > 6) return null;
+  // question.
+  //
+  // Real DOM (console probe on the real machine, 2026-12-12): the
+  // options are plain <button> elements (no role/testid/label),
+  // sharing a parent that holds nothing but those buttons. Above
+  // that row sit a few wrapper divs, then the message bubble, whose
+  // body text carries the question mark — the mark is NOT inside
+  // the button row, so detection has to climb from the row to the
+  // bubble. Answered cards stay in the stream; the chosen button
+  // gains an extra child (a check mark) the others do not have.
+  //
+  // An option label that merely starts with an approval word is
+  // still an option (「承認の音でした」 was a real one, and the
+  // prefix match in classifyButton rejected the whole card, so it
+  // never rang). Only labels that ARE an approve/deny action —
+  // 「許可する」, "Allow", 「はい」 and the like — disqualify a row.
+  function isActionLabel(label) {
+    if (
+      /^(許可|承認|確認|実行)(する|します|してください|しない|しません)?$/.test(
+        label,
+      )
+    )
+      return true;
+    if (/^(拒否|却下|キャンセル|中止)(する|します|してください)?$/.test(label))
+      return true;
+    if (label === "はい" || label === "いいえ") return true;
+    if (/^(allow|approve|accept|confirm|deny|reject|cancel)( .*)?$/.test(label))
+      return true;
+    return (
+      label === "yes" ||
+      label === "no" ||
+      label === "not now" ||
+      label === "don't allow"
+    );
+  }
+
+  // An answered card must not ring (or hold the attention dot):
+  // the chosen option is marked, or the row is disabled. The mark
+  // is read structurally — a pressed/selected state, a check icon,
+  // or one button carrying an extra child the others lack — never
+  // from class names.
+  function isAnsweredRow(buttons) {
+    const marked = buttons.some(
+      (b) =>
+        b.disabled ||
+        b.getAttribute("disabled") !== null ||
+        b.getAttribute("aria-pressed") === "true" ||
+        b.getAttribute("aria-selected") === "true" ||
+        b.querySelector("svg") !== null,
+    );
+    if (marked) return true;
+    const childCounts = buttons.map((b) => b.children.length);
+    const withExtra = childCounts.filter((n) => n >= 2).length;
+    return withExtra === 1 && childCounts.some((n) => n <= 1);
+  }
+
+  // The option row itself: a parent holding nothing but 2-6 visible
+  // option buttons with short, non-action labels.
+  function optionRowButtons(row) {
+    const children = [...row.children];
+    if (children.length < 2 || children.length > 6) return null;
+    if (!children.every((c) => c.tagName === "BUTTON")) return null;
+    const buttons = children.filter(isVisible);
+    if (buttons.length !== children.length) return null;
     const labels = buttons.map(buttonLabel);
     if (labels.some((label) => !label || label.length > 40)) return null;
-    if (buttons.some((b) => classifyButton(b) !== null)) return null;
-    const parent = buttons[0].parentElement;
-    if (!parent || buttons.some((b) => b.parentElement !== parent)) return null;
-    // The shared parent holds the options and nothing else: its
-    // whole text is the labels run together.
-    const parentText = (parent.textContent || "").replace(/\s+/g, "");
-    const labelsText = labels.join("").replace(/\s+/g, "");
-    if (parentText.toLowerCase() !== labelsText) return null;
+    if (labels.some(isActionLabel)) return null;
+    if (isAnsweredRow(buttons)) return null;
     return buttons;
   }
 
+  // Climb from the option row to the message bubble: the first
+  // ancestor (bounded, like the approval detection) whose text
+  // outside the row carries a question mark, holding no buttons
+  // beyond the row's and no text field. `limit` caps the climb for
+  // classifyPrompt, which judges one element in isolation.
+  function questionBubbleForRow(row, buttons, limit) {
+    let el = row.parentElement;
+    for (let depth = 0; depth < 7 && el; depth++) {
+      if (el.querySelectorAll("button").length > buttons.length) break;
+      const text = el.textContent || "";
+      if (text.length > 1500) break;
+      const outside = text.replace(row.textContent || "", "");
+      if (
+        /[？?]/.test(outside) &&
+        el.querySelector(FIELD_SELECTOR) === null &&
+        !isEditForm(el)
+      )
+        return el;
+      if (el === limit) break;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
   function looksLikeQuestionCard(el) {
-    if (!optionRowButtons(el)) return false;
-    if ((el.textContent || "").length > 1500) return false;
-    if (!/[？?]/.test(el.textContent || "")) return false;
-    if (isEditForm(el)) return false;
-    return true;
+    const rows = new Set();
+    el.querySelectorAll("button").forEach((b) => {
+      if (b.parentElement) rows.add(b.parentElement);
+    });
+    for (const row of rows) {
+      const buttons = optionRowButtons(row);
+      if (buttons && questionBubbleForRow(row, buttons, el)) return true;
+    }
+    return false;
   }
 
   function findQuestionCards() {
     const found = [];
-    const candidates = document.querySelectorAll(
-      '[role="alertdialog"], [role="dialog"], [aria-modal="true"]',
-    );
-    candidates.forEach((el) => {
-      if (isVisible(el) && looksLikeQuestionCard(el)) found.push(el);
+    const rows = new Set();
+    document.querySelectorAll("button").forEach((b) => {
+      if (b.parentElement) rows.add(b.parentElement);
     });
-    // Inline: from each option-like button, walk up to the smallest
-    // ancestor that reads as a question card (bounded like the
-    // approval detection, so ordinary page sections do not qualify).
-    document.querySelectorAll("button").forEach((btn) => {
-      if (!isVisible(btn) || classifyButton(btn) !== null) return;
-      const label = buttonLabel(btn);
-      if (!label || label.length > 40) return;
-      let el = btn.parentElement;
-      for (let depth = 0; depth < 6 && el; depth++) {
-        if (
-          el.querySelectorAll("button").length > 6 ||
-          (el.textContent || "").length > 1500
-        )
-          break;
-        if (looksLikeQuestionCard(el)) {
-          if (!found.includes(el)) found.push(el);
-          break;
-        }
-        el = el.parentElement;
-      }
+    rows.forEach((row) => {
+      const buttons = optionRowButtons(row);
+      if (!buttons) return;
+      const bubble = questionBubbleForRow(row, buttons, null);
+      if (bubble && !found.includes(bubble)) found.push(bubble);
     });
     return found;
   }
 
   // Which sound a detected prompt gets. Approval wins every tie:
-  // only a confident question card (above) rings as a question.
+  // a dialog, or an approve/deny pair, is approval even when a
+  // question mark is present; only a confident question card
+  // (above) rings as a question. A lone button whose label merely
+  // starts with an approval word does not force the approval
+  // sound when the card structure says question.
   function classifyPrompt(el) {
     if (looksLikeApprovalDialog(el)) return "approval";
     const buttons = el.querySelectorAll("button");
@@ -861,7 +925,7 @@
       if (kind === "approve") hasApprove = true;
       if (kind === "deny") hasDeny = true;
     });
-    if (hasApprove || hasDeny) return "approval";
+    if (hasApprove && hasDeny) return "approval";
     return looksLikeQuestionCard(el) ? "question" : "approval";
   }
 
@@ -1020,6 +1084,7 @@
   // ---- Watch loop ----
   let busySince = null;
   let lastUnread = null;
+  let questionBaselineDone = false;
   const seenDialogs = new Map(); // fingerprint -> element
 
   function fingerprint(el) {
@@ -1050,7 +1115,7 @@
   // Every approval/input prompt currently on screen: modal dialogs
   // plus inline cards, deduplicated (one prompt can be found twice —
   // as a dialog and as the button row inside it).
-  function detectDialogs() {
+  function detectApprovals() {
     const dialogs = findApprovalDialogs();
     const add = (el) => {
       const duplicate = dialogs.some(
@@ -1059,8 +1124,21 @@
       if (!duplicate) dialogs.push(el);
     };
     findInlinePrompts().forEach(add);
-    findQuestionCards().forEach(add);
     return dialogs;
+  }
+
+  // Question cards, minus anything already counted as an approval
+  // prompt (approval wins every tie).
+  function detectQuestions(approvals) {
+    return findQuestionCards().filter(
+      (el) =>
+        !approvals.some((d) => d === el || d.contains(el) || el.contains(d)),
+    );
+  }
+
+  function detectDialogs() {
+    const approvals = detectApprovals();
+    return [...approvals, ...detectQuestions(approvals)];
   }
 
   // Re-ring while unanswered: if an approval prompt is still waiting
@@ -1141,24 +1219,39 @@
     }
 
     // Approval / input prompts: modal dialogs and inline cards.
-    const dialogs = detectDialogs();
-    setAttention(dialogs.length > 0);
+    // Question cards ring only when they newly appear: cards
+    // already in the stream at load (answered ones stay visible)
+    // set the baseline silently, like the unread count. Answered
+    // cards are not detected at all, so once a question is
+    // answered its key is dropped and an identical later question
+    // rings again.
+    const approvals = detectApprovals();
+    const questions = detectQuestions(approvals);
+    setAttention(approvals.length + questions.length > 0);
     const currentKeys = new Set();
-    dialogs.forEach((el) => {
+    approvals.forEach((el) => {
       const key = fingerprint(el);
       currentKeys.add(key);
       if (!seenDialogs.has(key)) {
         seenDialogs.set(key, el);
         if (settings.events.approval) {
-          if (classifyPrompt(el) === "question") {
-            notify("question", t.questionTitle, t.questionMessage);
-          } else {
-            notify("approval", t.approvalTitle, t.approvalMessage);
-          }
+          notify("approval", t.approvalTitle, t.approvalMessage);
           scheduleReRings(key);
         }
       }
     });
+    questions.forEach((el) => {
+      const key = fingerprint(el);
+      currentKeys.add(key);
+      if (!seenDialogs.has(key)) {
+        seenDialogs.set(key, el);
+        if (questionBaselineDone && settings.events.approval) {
+          notify("question", t.questionTitle, t.questionMessage);
+          scheduleReRings(key);
+        }
+      }
+    });
+    questionBaselineDone = true;
     for (const key of [...seenDialogs.keys()]) {
       if (!currentKeys.has(key)) {
         seenDialogs.delete(key);

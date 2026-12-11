@@ -879,17 +879,98 @@ function questionCard() {
   ]);
 }
 
+// The real question-card DOM (console probe, 2026-12-12): plain
+// buttons sharing a parent that holds nothing else, wrapper divs
+// above the row, and the question mark in the bubble body — not in
+// the row. One label starts with an approval word without being an
+// approval action. An answered card stays in the stream with an
+// extra check-mark child on the chosen button.
+function realQuestionCard({ answered = false } = {}) {
+  const labels = ["質問の音が鳴りました", "承認の音でした", "鳴りませんでした"];
+  const options = labels.map((label) =>
+    el("button", { type: "button" }, "", [el("span", {}, label)]),
+  );
+  if (answered) options[2].appendChild(el("svg", {}, ""));
+  const row = el("div", { class: "flex flex-col" }, "", options);
+  return el("div", { class: "hatch-chat-groupable-bubble" }, "", [
+    el("div", {}, "質問カードの音はどう聞こえましたか？"),
+    el("div", { class: "mt-3" }, "", [
+      el("div", { class: "flex flex-col" }, "", [
+        el("div", { class: "relative" }, "", [row]),
+      ]),
+    ]),
+  ]);
+}
+
 test("a confident question card rings as a question, once", async () => {
   const w = loadWatcher();
+  await flush();
+  await flush();
   w.body.appendChild(questionCard());
-  await flush();
-  await flush();
+  w.tick();
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["question"],
   );
   w.tick();
   assert.equal(w.notifyMessages().length, 1);
+});
+
+test("the real question-card DOM rings as a question", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.body.appendChild(realQuestionCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+});
+
+test("a question card already in the stream at load does not ring", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(realQuestionCard());
+  await flush();
+  await flush();
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
+test("an answered question card does not ring or hold attention", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.body.appendChild(realQuestionCard({ answered: true }));
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+});
+
+test("after answering, an identical new question rings again", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  const card = realQuestionCard();
+  w.body.appendChild(card);
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+  assert.equal(w.bell.isAttention(), true);
+  // Answering marks the chosen button; the card stays in place.
+  const buttons = card.querySelectorAll("button");
+  buttons[2].appendChild(el("svg", {}, ""));
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+  assert.equal(w.bell.isAttention(), false);
+  // The same question asked again is a new card and rings.
+  w.body.appendChild(realQuestionCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question", "question"],
+  );
 });
 
 test("an approval card never rings as a question", async () => {
@@ -941,6 +1022,9 @@ test("classifyPrompt: approval wins every tie", async () => {
     el("div", {}, "", [button("許可する"), button("別の方法")]),
   ]);
   assert.equal(w.bell.classifyPrompt(mixed), "approval");
+  // The real DOM, including a label that merely starts with an
+  // approval word, is a question.
+  assert.equal(w.bell.classifyPrompt(realQuestionCard()), "question");
 });
 
 test("ring patterns differ per event kind, timbre kept", async () => {

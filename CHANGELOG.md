@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.1] - 2026-12-12
+
+### English
+
+- Fixed question cards not ringing at all. The real card keeps its question mark in the message bubble above the option row, and an option label that merely starts with an approval word (for example 「承認の音でした」) was rejected as an approval action; detection now follows the real structure and only labels that are themselves an approve/deny action disqualify a row. Question cards already in the stream when the page loads, and answered cards that stay visible, do not ring; only a newly appearing question does, once.
+
+### 日本語
+
+- 質問カードで音が鳴らなかった問題を直しました。実際のカードでは疑問符は選択肢の行ではなく、その上のメッセージバブル本文にあり、また「承認の音でした」のように承認の語で始まるだけの選択肢ラベルが承認操作と誤判定されて弾かれていました。検知を実際の構造に合わせ、ラベル自体が承認・拒否の操作である場合だけを除外します。ページ読み込み時にすでに表示されている質問カードや、回答済みで残っているカードでは鳴らさず、新しく現れた質問でだけ一度鳴ります。
+
 ## [1.3.0] - 2026-12-12
 
 ### English
