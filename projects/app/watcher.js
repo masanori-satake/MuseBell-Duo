@@ -1108,13 +1108,30 @@
     window.clearTimeout(pendingSidechat.timer);
     pendingSidechat = null;
   }
-  let questionBaselineDone = false;
+  let firstSweepDone = false;
   // fingerprint -> how many identical cards are currently seen. The
   // count matters: a second card with exactly the same wording as
   // an unanswered first one is a new prompt and must ring again
   // (observed 2026-12-12), while a re-render of the same card
   // keeps the count and stays quiet.
   const seenDialogs = new Map();
+  // fingerprint -> how many of the currently seen cards appeared
+  // after the first sweep (i.e. newly arrived, and rang). The
+  // attention dot follows these only: a card already in the stream
+  // at load — an unanswered question left over from before a
+  // reload — must not hold the dot, matching its silent baseline
+  // ring behaviour (observed 2026-12-12: reload lit the dot).
+  const attentionCards = new Map();
+  // The unread baseline is not trusted until the page has had a
+  // moment to render: right after a reload the chat list (and its
+  // unread dots) may not be drawn yet, so the first sweep reads
+  // zero and the dots arriving a beat later look like a fresh
+  // increase in another chat (observed 2026-12-12: reload
+  // toasted). For a short settle window after the first sweep the
+  // baseline simply follows the count; a genuine increase after
+  // the window rings as before.
+  const UNREAD_SETTLE_MS = 6000;
+  let unreadSettleUntil = null;
 
   function fingerprint(el) {
     // The detected element can be just the button row, whose text
@@ -1261,7 +1278,6 @@
     // rings again.
     const approvals = detectApprovals();
     const questions = detectQuestions(approvals);
-    setAttention(approvals.length + questions.length > 0);
     const currentCounts = new Map();
     const noteCard = (el, kind) => {
       const key = fingerprint(el);
@@ -1270,8 +1286,14 @@
       const alreadySeen = seenDialogs.get(key) || 0;
       if (occurrence < alreadySeen) return;
       seenDialogs.set(key, occurrence + 1);
+      // A card that newly appears after the first sweep holds the
+      // attention dot until it is answered or gone; cards already
+      // present at load never do (see attentionCards above).
+      if (firstSweepDone) {
+        attentionCards.set(key, (attentionCards.get(key) || 0) + 1);
+      }
       if (!settings.events.approval) return;
-      if (kind === "question" && !questionBaselineDone) return;
+      if (kind === "question" && !firstSweepDone) return;
       notify(
         kind,
         kind === "question" ? t.questionTitle : t.approvalTitle,
@@ -1281,7 +1303,7 @@
     };
     approvals.forEach((el) => noteCard(el, "approval"));
     questions.forEach((el) => noteCard(el, "question"));
-    questionBaselineDone = true;
+    firstSweepDone = true;
     for (const key of [...seenDialogs.keys()]) {
       const current = currentCounts.get(key) || 0;
       if (current === 0) {
@@ -1293,8 +1315,21 @@
         seenDialogs.set(key, current);
       }
     }
+    // Attention follows the newly arrived cards still present:
+    // answering one (it stops being detected) drops its share.
+    for (const key of [...attentionCards.keys()]) {
+      const current = currentCounts.get(key) || 0;
+      if (current === 0) attentionCards.delete(key);
+      else if (current < attentionCards.get(key))
+        attentionCards.set(key, current);
+    }
+    setAttention(attentionCards.size > 0);
 
-    // Background chat unread activity. The first sweep only sets a baseline.
+    // Background chat unread activity. The first sweep only sets a
+    // baseline, and for a short settle window after it the baseline
+    // follows the count while the page finishes rendering (see
+    // UNREAD_SETTLE_MS above), so unread that was already there
+    // before a reload does not toast as a fresh increase.
     // While this page itself needs attention (an approval or question
     // card is up), a badge increase is that same prompt surfacing in
     // the sidebar, not another chat: update the baseline silently so
@@ -1312,6 +1347,11 @@
     const attentionActive = approvals.length + questions.length > 0;
     const unread = unreadCount();
     if (lastUnread === null) {
+      lastUnread = unread;
+      unreadSettleUntil = now + UNREAD_SETTLE_MS;
+    } else if (now < unreadSettleUntil) {
+      // Still settling after load: follow the count silently.
+      cancelPendingSidechat();
       lastUnread = unread;
     } else if (attentionActive) {
       cancelPendingSidechat();

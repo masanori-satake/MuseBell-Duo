@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.5] - 2026-12-12
+
+### English
+
+- Reloading a page with an unanswered question card left in the stream no longer lights the call bell's attention dot or toasts as activity in another chat. The dot now follows only cards that newly arrive (and ring) after load, clearing when they are answered; a leftover card holds neither the dot nor a ring. The unread baseline also settles for a few seconds after load while the chat list finishes rendering, so unread that was already there before the reload is not mistaken for a fresh increase. A genuine new unread after that window rings as before.
+
+### 日本語
+
+- 未回答の質問カードが残ったページを再読み込みしても、呼び鈴の注意表示（右肩の点滅）が付かず、「別のチャット」トーストも出なくなりました。注意表示は、読み込み後に新しく現れて鳴ったカードだけに付き、回答されると消えます。残っていたカードは点滅も鳴動も持ちません。あわせて、読み込み直後はチャット一覧の描画が落ち着くまで数秒間、未読の基準値を追随させるようにしたため、再読み込み前からあった未読を新しい増加と誤認しません。その後の本当の未読の増加は従来通り鳴ります。
+
 ## [1.3.4] - 2026-12-12
 
 ### English
