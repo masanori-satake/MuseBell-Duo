@@ -16,6 +16,11 @@
     thresholdMinutes: 3,
     delivery: "both", // 'sound' | 'toast' | 'both'
     ringCount: 1, // times the sound rings (the toast is sent once)
+    volume: 100, // ring volume 0-100; 100 is the original loudness
+    // While the tab is hidden or the window inactive, ring louder
+    // (capped) so the call carries to wherever the user went.
+    // Whisper mode overrides this: quiet intent wins.
+    awayBoost: true,
     reRing: "5", // re-ring while approval unanswered: 'off' | '3' | '5' | '10' (minutes)
     reRingCount: 1, // how many re-rings at most
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt' | 'meta'
@@ -49,6 +54,8 @@
     ja: {
       approvalTitle: "Muse が入力を待っています",
       approvalMessage: "承認や確認が必要になっています。",
+      questionTitle: "Muse が質問しています",
+      questionMessage: "選択肢への回答を待っています。",
       completionTitle: "Museからの投稿がありました",
       completionMessage: "長い待機が終わりました。",
       sidechatTitle: "別のチャットに動きがあります",
@@ -59,6 +66,8 @@
     en: {
       approvalTitle: "Muse is waiting for your input",
       approvalMessage: "An approval or confirmation prompt is showing.",
+      questionTitle: "Muse has a question",
+      questionMessage: "It is waiting for you to pick an option.",
       completionTitle: "New post from Claude",
       completionMessage: "A long-running reply has completed.",
       sidechatTitle: "Activity in a background chat",
@@ -198,6 +207,13 @@
       ringCount: [1, 2, 3].includes(raw.ringCount)
         ? raw.ringCount
         : DEFAULT_SETTINGS.ringCount,
+      volume: Number.isFinite(raw.volume)
+        ? Math.min(100, Math.max(0, Math.round(raw.volume)))
+        : DEFAULT_SETTINGS.volume,
+      awayBoost:
+        typeof raw.awayBoost === "boolean"
+          ? raw.awayBoost
+          : DEFAULT_SETTINGS.awayBoost,
       reRing: ["off", "3", "5", "10"].includes(raw.reRing)
         ? raw.reRing
         : DEFAULT_SETTINGS.reRing,
@@ -292,7 +308,9 @@
     const amp = ctx.createGain();
     osc.type = "sine";
     osc.frequency.value = freq;
-    const g = gain * gainScale;
+    // Volume 0 must stay silent without breaking the ramp (an
+    // exponential ramp cannot target 0).
+    const g = Math.max(0.0002, gain * gainScale);
     amp.gain.setValueAtTime(0.0001, start);
     amp.gain.exponentialRampToValueAtTime(g, start + 0.012);
     amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
@@ -330,75 +348,148 @@
     }
   }
 
-  function playMelody(ctx, melody) {
+  // Ring patterns per event kind. The season melody keeps its timbre;
+  // only the shape changes, so the ear can tell what happened without
+  // looking: approval rings the melody as written, a question plays
+  // it slower and ends on a rising tail (it asks you to think), a
+  // completion is short, and background-chat activity is one soft
+  // note. Unknown kinds ring as approval, never quieter by accident.
+  function patternFor(kind, melody) {
+    const notes = melody && Array.isArray(melody.notes) ? melody.notes : [];
+    switch (kind) {
+      case "question": {
+        const last = notes.length ? notes[notes.length - 1][0] : 72;
+        return {
+          notes: [...notes, [last + 4, 0.5], [last + 7, 1]],
+          tempoScale: 1.25,
+          gainScale: 1,
+        };
+      }
+      case "completion":
+        return {
+          notes: notes.slice(0, Math.max(2, Math.ceil(notes.length / 2))),
+          tempoScale: 0.9,
+          gainScale: 1,
+        };
+      case "sidechat":
+        return { notes: notes.slice(0, 1), tempoScale: 1, gainScale: 0.6 };
+      default:
+        return { notes: [...notes], tempoScale: 1, gainScale: 1 };
+    }
+  }
+
+  // The default (non-season) bell, shaped the same way: approval is
+  // the familiar double strike, a question rises through three
+  // strikes, completion is one strike, background activity one soft.
+  function strikesFor(kind) {
+    switch (kind) {
+      case "question":
+        return [
+          [1318.5, 0.2, 0],
+          [1567.98, 0.2, 220],
+          [1975.5, 0.22, 440],
+        ];
+      case "completion":
+        return [[1567.98, 0.2, 0]];
+      case "sidechat":
+        return [[1318.5, 0.1, 0]];
+      default:
+        return [
+          [1318.5, 0.22, 0],
+          [1318.5, 0.12, 180],
+        ];
+    }
+  }
+
+  // How loud this ring is, as a scale on the original loudness.
+  // The volume setting is the base; away boost multiplies it while
+  // the user is not looking, capped so it cannot blast; whisper
+  // mode wins over both, because quiet was the user's intent.
+  const AWAY_BOOST_FACTOR = 1.6;
+  const MAX_GAIN_SCALE = 1.5;
+  function gainScaleFor({ volume, awayBoost, whisper, away }) {
+    const base = Math.min(100, Math.max(0, volume)) / 100;
+    if (whisper) return base * 0.25;
+    if (awayBoost && away)
+      return Math.min(MAX_GAIN_SCALE, base * AWAY_BOOST_FACTOR);
+    return base;
+  }
+
+  function isAway() {
+    if (document.visibilityState === "hidden") return true;
+    return typeof document.hasFocus === "function" && !document.hasFocus();
+  }
+
+  function playMelody(ctx, melody, pattern) {
+    const tempo = melody.tempo * pattern.tempoScale;
     const startAt = ctx.currentTime + 0.03;
     let at = startAt;
     let lastDur = 0;
-    for (const [midi, beats] of melody.notes) {
+    for (const [midi, beats] of pattern.notes) {
       const freq = 440 * Math.pow(2, (midi - 69) / 12);
-      const dur = Math.max(0.5, beats * melody.tempo * 2.2);
-      if (melody.temple) playTempleTone(ctx, freq, at, dur, 0.3);
-      else
-        playTone(ctx, freq, at, dur, melody.pluck ? 0.16 : 0.19, !!melody.bell);
-      at += beats * melody.tempo;
+      const dur = Math.max(0.5, beats * tempo * 2.2);
+      const gain =
+        (melody.temple ? 0.3 : melody.pluck ? 0.16 : 0.19) * pattern.gainScale;
+      if (melody.temple) playTempleTone(ctx, freq, at, dur, gain);
+      else playTone(ctx, freq, at, dur, gain, !!melody.bell);
+      at += beats * tempo;
       lastDur = dur;
     }
     return at - startAt + lastDur;
   }
 
-  function playRingSound() {
+  function playRingSound(kind) {
     // Whisper mode: the ring is softer (the strike partials stay, so
     // it remains noticeable) and the panel answers with light.
     const whisper = isWhisperActive();
-    gainScale = whisper ? 0.25 : 1;
+    gainScale = gainScaleFor({
+      volume: settings.volume,
+      awayBoost: settings.awayBoost,
+      whisper,
+      away: isAway(),
+    });
     // The panel floats a small heart on ring in heart seasons, and
     // glows at the edges in whisper mode.
     window.dispatchEvent(
-      new CustomEvent("musebell:rang", { detail: { whisper } }),
+      new CustomEvent("musebell:rang", { detail: { whisper, kind } }),
     );
     const ctx = ensureAudio();
     if (!ctx) return;
     const season = currentSeason();
     if (season && season.melody) {
-      return playMelody(ctx, season.melody);
+      return playMelody(ctx, season.melody, patternFor(kind, season.melody));
     }
-    const now = ctx.currentTime;
-    // Two strikes of a small bell: fundamental + a higher partial, quick decay.
-    [
-      [1318.5, 0.22],
-      [1975.5, 0.1],
-    ].forEach(([freq, gain], i) => {
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      const start = now + i * 0.001;
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain * gainScale, start + 0.012);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
-      osc.connect(amp).connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 1);
-    });
-    // A second, softer strike a moment later, like a call bell pressed twice.
-    const strikeScale = gainScale;
-    setTimeout(() => {
-      if (!audioCtx) return;
-      const ctx2 = audioCtx;
-      const start2 = ctx2.currentTime;
-      const osc = ctx2.createOscillator();
-      const amp = ctx2.createGain();
-      osc.type = "sine";
-      osc.frequency.value = 1318.5;
-      amp.gain.setValueAtTime(0.0001, start2);
-      amp.gain.exponentialRampToValueAtTime(0.12 * strikeScale, start2 + 0.012);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start2 + 0.7);
-      osc.connect(amp).connect(ctx2.destination);
-      osc.start(start2);
-      osc.stop(start2 + 0.8);
-    }, 180);
-    gainScale = 1;
-    return 1.1;
+    const scale = gainScale;
+    let lastEnd = 0;
+    for (const [freq, gain, delayMs] of strikesFor(kind)) {
+      const strike = () => {
+        if (!audioCtx) return;
+        const start = audioCtx.currentTime;
+        // Fundamental + a higher partial, quick decay.
+        [
+          [freq, gain],
+          [freq * 1.5, gain * 0.45],
+        ].forEach(([f, g]) => {
+          const osc = audioCtx.createOscillator();
+          const amp = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = f;
+          amp.gain.setValueAtTime(0.0001, start);
+          amp.gain.exponentialRampToValueAtTime(
+            Math.max(0.0002, g * scale),
+            start + 0.012,
+          );
+          amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
+          osc.connect(amp).connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 1);
+        });
+      };
+      if (delayMs === 0) strike();
+      else setTimeout(strike, delayMs);
+      lastEnd = Math.max(lastEnd, delayMs / 1000 + 0.9);
+    }
+    return lastEnd;
   }
 
   // Ring count: a single ring is easy to miss, so the sound (never
@@ -413,7 +504,7 @@
     for (const id of repeatTimers) window.clearTimeout(id);
     repeatTimers = [];
   }
-  function ring() {
+  function ring(kind) {
     cancelRingRepeats();
     const count = settings.ringCount;
     let left = Number.isFinite(count) ? count - 1 : 0;
@@ -421,7 +512,7 @@
     const step = () => {
       // Repeats wait until the previous ring has actually finished
       // (a temple bell tolls for seconds) plus a breath of silence.
-      const durSec = playRingSound() || 1;
+      const durSec = playRingSound(kind) || 1;
       if (left <= 0) return;
       left -= 1;
       const id = window.setTimeout(
@@ -454,7 +545,8 @@
 
   // ---- Notify ----
   function notify(kind, title, message) {
-    if (settings.delivery === "sound" || settings.delivery === "both") ring();
+    if (settings.delivery === "sound" || settings.delivery === "both")
+      ring(kind);
     if (settings.delivery === "toast" || settings.delivery === "both") {
       safeSend({ type: "musebell-notify", kind, title, message });
     }
@@ -502,6 +594,10 @@
     isWhisperActive: () => isWhisperActive(),
     inWhisperWindow: (d) => inWhisperWindow(d),
     whisperStep: (s, wasIn, isIn) => whisperStep(s, wasIn, isIn),
+    patternFor: (kind, melody) => patternFor(kind, melody),
+    strikesFor: (kind) => strikesFor(kind),
+    gainScaleFor: (state) => gainScaleFor(state),
+    classifyPrompt: (el) => classifyPrompt(el),
     storageKey: STORAGE_KEY,
     defaults: DEFAULT_SETTINGS,
     strings: t,
@@ -684,6 +780,89 @@
       }
     });
     return found;
+  }
+
+  // Question cards: Muse sometimes asks the user to pick from
+  // options instead of approving an action. That deserves its own
+  // sound (it asks for thought, not a tap), but only when the card
+  // is recognisable with confidence — anything ambiguous keeps the
+  // approval sound, so an approval can never be misread as a mere
+  // question. Confident means all of: 2-6 option buttons sharing a
+  // parent that holds nothing but those buttons, every label short
+  // and non-empty, none of them an approve/deny word, a question
+  // mark in the surrounding card text, and no text field (that
+  // would be an edit form). A modal dialog with the same shape
+  // counts too.
+  function optionRowButtons(el) {
+    const buttons = [...el.querySelectorAll("button")].filter(isVisible);
+    if (buttons.length < 2 || buttons.length > 6) return null;
+    const labels = buttons.map(buttonLabel);
+    if (labels.some((label) => !label || label.length > 40)) return null;
+    if (buttons.some((b) => classifyButton(b) !== null)) return null;
+    const parent = buttons[0].parentElement;
+    if (!parent || buttons.some((b) => b.parentElement !== parent)) return null;
+    // The shared parent holds the options and nothing else: its
+    // whole text is the labels run together.
+    const parentText = (parent.textContent || "").replace(/\s+/g, "");
+    const labelsText = labels.join("").replace(/\s+/g, "");
+    if (parentText.toLowerCase() !== labelsText) return null;
+    return buttons;
+  }
+
+  function looksLikeQuestionCard(el) {
+    if (!optionRowButtons(el)) return false;
+    if ((el.textContent || "").length > 1500) return false;
+    if (!/[？?]/.test(el.textContent || "")) return false;
+    if (isEditForm(el)) return false;
+    return true;
+  }
+
+  function findQuestionCards() {
+    const found = [];
+    const candidates = document.querySelectorAll(
+      '[role="alertdialog"], [role="dialog"], [aria-modal="true"]',
+    );
+    candidates.forEach((el) => {
+      if (isVisible(el) && looksLikeQuestionCard(el)) found.push(el);
+    });
+    // Inline: from each option-like button, walk up to the smallest
+    // ancestor that reads as a question card (bounded like the
+    // approval detection, so ordinary page sections do not qualify).
+    document.querySelectorAll("button").forEach((btn) => {
+      if (!isVisible(btn) || classifyButton(btn) !== null) return;
+      const label = buttonLabel(btn);
+      if (!label || label.length > 40) return;
+      let el = btn.parentElement;
+      for (let depth = 0; depth < 6 && el; depth++) {
+        if (
+          el.querySelectorAll("button").length > 6 ||
+          (el.textContent || "").length > 1500
+        )
+          break;
+        if (looksLikeQuestionCard(el)) {
+          if (!found.includes(el)) found.push(el);
+          break;
+        }
+        el = el.parentElement;
+      }
+    });
+    return found;
+  }
+
+  // Which sound a detected prompt gets. Approval wins every tie:
+  // only a confident question card (above) rings as a question.
+  function classifyPrompt(el) {
+    if (looksLikeApprovalDialog(el)) return "approval";
+    const buttons = el.querySelectorAll("button");
+    let hasApprove = false;
+    let hasDeny = false;
+    buttons.forEach((b) => {
+      const kind = classifyButton(b);
+      if (kind === "approve") hasApprove = true;
+      if (kind === "deny") hasDeny = true;
+    });
+    if (hasApprove || hasDeny) return "approval";
+    return looksLikeQuestionCard(el) ? "question" : "approval";
   }
 
   // Sidebar signal: the chat nav item carries a blue-dot badge and a
@@ -873,12 +1052,14 @@
   // as a dialog and as the button row inside it).
   function detectDialogs() {
     const dialogs = findApprovalDialogs();
-    findInlinePrompts().forEach((el) => {
+    const add = (el) => {
       const duplicate = dialogs.some(
         (d) => d === el || d.contains(el) || el.contains(d),
       );
       if (!duplicate) dialogs.push(el);
-    });
+    };
+    findInlinePrompts().forEach(add);
+    findQuestionCards().forEach(add);
     return dialogs;
   }
 
@@ -969,7 +1150,11 @@
       if (!seenDialogs.has(key)) {
         seenDialogs.set(key, el);
         if (settings.events.approval) {
-          notify("approval", t.approvalTitle, t.approvalMessage);
+          if (classifyPrompt(el) === "question") {
+            notify("question", t.questionTitle, t.questionMessage);
+          } else {
+            notify("approval", t.approvalTitle, t.approvalMessage);
+          }
           scheduleReRings(key);
         }
       }

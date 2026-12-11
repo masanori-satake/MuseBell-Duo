@@ -871,3 +871,167 @@ test("enter guard send key accepts ctrl/alt/meta, defaults off", async () => {
   await flush();
   assert.equal(bad.bell.getSettings().enterGuard, "off");
 });
+
+function questionCard() {
+  return el("div", {}, "", [
+    el("div", {}, "どちらで進めますか？"),
+    el("div", {}, "", [button("案Aで進める"), button("案Bで進める")]),
+  ]);
+}
+
+test("a confident question card rings as a question, once", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(questionCard());
+  await flush();
+  await flush();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+});
+
+test("an approval card never rings as a question", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(approvalCard());
+  await flush();
+  await flush();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+});
+
+test("option buttons without a question mark do not ring", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, "進め方を選んでください"),
+      el("div", {}, "", [button("案Aで進める"), button("案Bで進める")]),
+    ]),
+  );
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
+test("a question card with a text field is an edit form, not a question", async () => {
+  const w = loadWatcher();
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, "名前を変えますか？"),
+      el("input", { type: "text" }),
+      el("div", {}, "", [button("変更する"), button("やめる")]),
+    ]),
+  );
+  await flush();
+  await flush();
+  assert.equal(w.notifyMessages().length, 0);
+});
+
+test("classifyPrompt: approval wins every tie", async () => {
+  const w = loadWatcher();
+  await flush();
+  assert.equal(w.bell.classifyPrompt(approvalCard()), "approval");
+  assert.equal(w.bell.classifyPrompt(questionCard()), "question");
+  // Approve/deny words anywhere in the card keep the approval sound.
+  const mixed = el("div", {}, "", [
+    el("div", {}, "許可しますか？"),
+    el("div", {}, "", [button("許可する"), button("別の方法")]),
+  ]);
+  assert.equal(w.bell.classifyPrompt(mixed), "approval");
+});
+
+test("ring patterns differ per event kind, timbre kept", async () => {
+  const w = loadWatcher();
+  await flush();
+  const melody = {
+    tempo: 0.3,
+    notes: [
+      [72, 0.5],
+      [76, 0.5],
+      [79, 0.5],
+      [76, 1],
+    ],
+  };
+  const approval = w.bell.patternFor("approval", melody);
+  assert.equal(JSON.stringify(approval.notes), JSON.stringify(melody.notes));
+  assert.equal(approval.tempoScale, 1);
+
+  const question = w.bell.patternFor("question", melody);
+  assert.ok(question.notes.length > melody.notes.length);
+  assert.ok(question.tempoScale > 1);
+  // Rising tail: the last two notes climb.
+  const tail = question.notes.slice(-2);
+  assert.ok(tail[1][0] > tail[0][0]);
+
+  const completion = w.bell.patternFor("completion", melody);
+  assert.ok(completion.notes.length < melody.notes.length);
+
+  const sidechat = w.bell.patternFor("sidechat", melody);
+  assert.equal(sidechat.notes.length, 1);
+  assert.ok(sidechat.gainScale < 1);
+
+  // Unknown kinds ring as approval, never quieter by accident.
+  assert.equal(
+    JSON.stringify(w.bell.patternFor("test", melody).notes),
+    JSON.stringify(melody.notes),
+  );
+  assert.equal(w.bell.patternFor("whatever", melody).gainScale, 1);
+
+  // The default bell shapes the same way.
+  assert.equal(w.bell.strikesFor("approval").length, 2);
+  assert.equal(w.bell.strikesFor("question").length, 3);
+  assert.equal(w.bell.strikesFor("completion").length, 1);
+  assert.ok(
+    w.bell.strikesFor("sidechat")[0][1] < w.bell.strikesFor("approval")[0][1],
+  );
+});
+
+test("gain: volume base, away boost capped, whisper wins", async () => {
+  const w = loadWatcher();
+  await flush();
+  const g = (state) =>
+    w.bell.gainScaleFor({
+      volume: 100,
+      awayBoost: true,
+      whisper: false,
+      away: false,
+      ...state,
+    });
+  assert.equal(g({}), 1);
+  assert.equal(g({ volume: 50 }), 0.5);
+  assert.equal(g({ volume: 0 }), 0);
+  assert.ok(g({ away: true }) > 1);
+  assert.ok(g({ away: true }) <= 1.5);
+  assert.equal(g({ away: true, awayBoost: false }), 1);
+  assert.equal(g({ volume: 50, away: true }), 0.8);
+  // Whisper overrides the away boost entirely.
+  assert.equal(g({ away: true, whisper: true }), 0.25);
+  assert.equal(g({ volume: 50, whisper: true }), 0.125);
+});
+
+test("volume and awayBoost merge: defaults, clamp, invalid values", async () => {
+  const fresh = loadWatcher({ settings: {} });
+  await flush();
+  assert.equal(fresh.bell.getSettings().volume, 100);
+  assert.equal(fresh.bell.getSettings().awayBoost, true);
+
+  const set = loadWatcher({ settings: { volume: 40, awayBoost: false } });
+  await flush();
+  assert.equal(set.bell.getSettings().volume, 40);
+  assert.equal(set.bell.getSettings().awayBoost, false);
+
+  const clamped = loadWatcher({ settings: { volume: 250 } });
+  await flush();
+  assert.equal(clamped.bell.getSettings().volume, 100);
+  const negative = loadWatcher({ settings: { volume: -5 } });
+  await flush();
+  assert.equal(negative.bell.getSettings().volume, 0);
+
+  const bad = loadWatcher({ settings: { volume: "loud", awayBoost: "yes" } });
+  await flush();
+  assert.equal(bad.bell.getSettings().volume, 100);
+  assert.equal(bad.bell.getSettings().awayBoost, true);
+});

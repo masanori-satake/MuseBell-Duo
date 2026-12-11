@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-1.2.6-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-1.3.0-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 
@@ -34,6 +34,7 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 - **Completion alerts with a threshold** — short replies do not ring. Only when Muse has been busy longer than your threshold (for example 3 minutes) and the post lands are you called.
 - **Background chat alerts** — when a post lands in another chat, you are called even while you are looking at the main chat or another view such as the Feed.
 - **Standing guard, visibly** — once a busy period passes your threshold, the dot on the bell button blinks amber: a completion ring is now promised, so you can leave the screen and still be called when it finishes.
+- **A different ring for each moment** — approval rings the melody as written; a question card (pick an option) plays it slower and ends on a rising tail, so you can tell "just tap" from "needs thought" without looking; completion is short; background-chat activity is one soft note. Anything ambiguous rings as approval, never quieter by accident.
 - **Sound or message notifications** — choose either or both. Clicking a notification focuses the Muse window and tab that called you.
 - **Enter guard (optional)** — for IME users, whose Enter both confirms a conversion and sends: make Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win) the send key, so it can match your other apps, and plain Enter just inserts a newline. No more accidental sends.
 - **Seasonal costumes and melodies** — on seasonal days the bell button dresses up (a Santa hat at Christmas, a pumpkin face at Halloween) and the ring becomes a short seasonal melody. The set follows your UI language: the Japanese calendar (New Year kagami-mochi, cherry blossom, Tanabata, moon viewing…) or Western events (Valentine's Day, Easter…). On Valentine's Day a small heart floats up when the bell rings. Pick any season in the settings to try it anytime — no waiting for the day, no changing your clock.
@@ -45,16 +46,18 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 Open the floating bell button at the bottom-right of the Muse page. The settings are as follows:
 
-| Setting               | What it does                                                                                                                                                                                                                                      |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Events                | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                                                                                  |
-| Threshold             | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                                                                                          |
-| Delivery              | Sound only, message (OS notification) only, or both                                                                                                                                                                                               |
-| Rings                 | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                                                                                      |
-| Re-ring if unanswered | If an approval prompt is still waiting after 3, 5 or 10 minutes (or off), ring again, up to the chosen number of re-rings. Answering cancels it at once                                                                                           |
-| Send key              | Enter (default), Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win). With a combo chosen, plain Enter inserts a newline (for IME users)                                                                                                               |
-| Call bell display     | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                                                                              |
-| Whisper mode          | A switch quiets the ring anytime (handy for a nap or a meeting); two named schedules — Bedtime and Focus, each with its own weekdays — can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
+| Setting                | What it does                                                                                                                                                                                                                                      |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Events                 | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                                                                                  |
+| Threshold              | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                                                                                          |
+| Delivery               | Sound only, message (OS notification) only, or both                                                                                                                                                                                               |
+| Rings                  | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                                                                                      |
+| Volume                 | Ring volume (0–100); 100 is the original loudness                                                                                                                                                                                                 |
+| Ring louder while away | While the tab is hidden or the window is inactive, the ring is a little louder (capped) so the call carries. Whisper mode takes precedence                                                                                                        |
+| Re-ring if unanswered  | If an approval prompt is still waiting after 3, 5 or 10 minutes (or off), ring again, up to the chosen number of re-rings. Answering cancels it at once                                                                                           |
+| Send key               | Enter (default), Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win). With a combo chosen, plain Enter inserts a newline (for IME users)                                                                                                               |
+| Call bell display      | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                                                                              |
+| Whisper mode           | A switch quiets the ring anytime (handy for a nap or a meeting); two named schedules — Bedtime and Focus, each with its own weekdays — can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
 
 A test button lets you hear and see a sample notification.
 
@@ -118,6 +121,7 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 - **閾値つきの完了アラート** — 短い応答では鳴りません。処理中があなたの閾値（例：3分）以上続いてから、応答が出た時だけ呼びます。
 - **見張り中が目に見える** — 処理中のまま閾値を超えたら、呼び鈴ボタンのドットが黄色くゆっくり点滅します。終わったら知らせる約束ができた合図なので、画面を離れて待てます。
 - **別のチャットのアラート** — 他のチャットに投稿が届けば、見ているのがメインチャットでも、フィードなど別の画面でも呼びます。
+- **瞬間ごとに鳴り分け** — 承認はメロディそのまま、質問カード（選択肢への回答）は少しゆっくりで、最後が上がる問いかけ調になります。画面を見なくても「押すだけか、考える必要があるか」が分かります。完了は短く、別のチャットの動きは控えめな一音です。判定に迷うものは承認の音になります。
 - **音やメッセージの通知** — どちらか、または両方を選べます。通知をクリックすると、呼んだ Muse のウィンドウとタブにフォーカスします。
 - **Enterガード（任意）** — 日本語入力では漢字の確定も送信も Enter なので、誤って送信することがよくあります。送信キーを Ctrl+Enter、Alt+Enter、Meta+Enter（⌘/Win）のいずれかに変えると、他のアプリと揃えられます。Enter は改行だけになります。
 - **季節の衣装替えとメロディ** — 季節の行事の日には呼び鈴ボタンが衣装替えし（クリスマスはサンタ帽、ハロウィンはかぼちゃの顔）、呼び鈴の音が短い季節のメロディになります。季節のセットは表示言語によって変わります（日本語は正月の鏡餅、桜、七夕、お月見など。英語はバレンタイン、イースターなど）。バレンタインには、鳴った時に小さなハートが浮かびます。設定の「呼び鈴の表示」で、いつでも好きな季節を試せます。その日を待つ必要も、時計を変える必要もありません。
@@ -129,16 +133,18 @@ Muse アプリは通常、インストール型の PWA ウィンドウとして�
 
 Muse のページ右下の呼び鈴ボタンから開きます。設定は次のとおりです。
 
-| 設定             | 内容                                                                                                                                                                                          |
-| :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 通知イベント     | どの瞬間に鳴らすか（承認・入力／長い待機の完了／別のチャットへの投稿）                                                                                                                        |
-| 閾値             | 完了を鳴らすまでの処理中の長さ（分、1〜120）                                                                                                                                                  |
-| 通知方法         | 音のみ／メッセージのみ／両方                                                                                                                                                                  |
-| 鳴動回数         | 音を鳴らす回数（1回／2回／3回）。メッセージは1回だけ。気づいて戻ってきたら繰り返しは止まります                                                                                                |
-| 未承認時の再鳴動 | 承認待ちが3分／5分／10分続いたら（またはオフ）、選んだ回数までもう一度鳴らします。承認すればその時点で取り消されます                                                                          |
-| 送信キー         | Enter（通常）／Ctrl+Enter／Alt+Enter／Meta+Enter（⌘/Win）。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                                        |
-| 呼び鈴の表示     | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                                                                    |
-| ウィスパーモード | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。「おやすみ」「集中」の2つの時間帯（曜日指定つき）で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |
+| 設定                 | 内容                                                                                                                                                                                          |
+| :------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 通知イベント         | どの瞬間に鳴らすか（承認・入力／長い待機の完了／別のチャットへの投稿）                                                                                                                        |
+| 閾値                 | 完了を鳴らすまでの処理中の長さ（分、1〜120）                                                                                                                                                  |
+| 通知方法             | 音のみ／メッセージのみ／両方                                                                                                                                                                  |
+| 鳴動回数             | 音を鳴らす回数（1回／2回／3回）。メッセージは1回だけ。気づいて戻ってきたら繰り返しは止まります                                                                                                |
+| 呼び鈴の音量         | 呼び鈴の音量（0〜100）。100が従来の大きさです                                                                                                                                                 |
+| 離席中は音量を上げる | タブが見えていない、またはウィンドウが非アクティブのとき、呼び鈴を少し大きく鳴らします（上限あり）。ウィスパーモード中はそちらが優先されます                                                  |
+| 未承認時の再鳴動     | 承認待ちが3分／5分／10分続いたら（またはオフ）、選んだ回数までもう一度鳴らします。承認すればその時点で取り消されます                                                                          |
+| 送信キー             | Enter（通常）／Ctrl+Enter／Alt+Enter／Meta+Enter（⌘/Win）。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                                        |
+| 呼び鈴の表示         | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                                                                    |
+| ウィスパーモード     | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。「おやすみ」「集中」の2つの時間帯（曜日指定つき）で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |
 
 テストボタンで、音と通知の見本を確認できます。
 

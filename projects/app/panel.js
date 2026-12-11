@@ -27,6 +27,10 @@
       reRing: "未承認時の再鳴動",
       reRingOptions: ["3分後", "5分後", "10分後", "オフ"],
       reRingCount: "再鳴動の回数",
+      volume: "呼び鈴の音量",
+      awayBoost: "離席中は音量を上げる",
+      awayBoostNote:
+        "タブが見えていない、またはウィンドウが非アクティブのとき、呼び鈴を少し大きく鳴らします。ウィスパーモード中はそちらが優先されます。",
       sendKey: "送信キー",
       skOff: "Enter（通常）",
       skCtrl: "Ctrl+Enter",
@@ -59,6 +63,10 @@
       reRing: "Re-ring if unanswered",
       reRingOptions: ["After 3 min", "After 5 min", "After 10 min", "Off"],
       reRingCount: "Re-rings",
+      volume: "Call bell volume",
+      awayBoost: "Ring louder while away",
+      awayBoostNote:
+        "When the tab is hidden or the window is inactive, the bell rings a little louder. Whisper mode takes precedence.",
       sendKey: "Send key",
       skOff: "Enter (default)",
       skCtrl: "Ctrl+Enter",
@@ -202,6 +210,10 @@
     }
     .test:hover { background: #eef4fa; }
     .note { margin-top: 10px; font-size: 11px; color: #666; line-height: 1.5; }
+    .volRow { display: flex; align-items: center; gap: 8px; }
+    .volRow input[type="range"] { flex: 1; min-width: 0; accent-color: #1E4A7A; }
+    .volVal { flex: none; min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+    .awayNote { margin: 0 0 4px 26px; font-size: 11px; color: #666; line-height: 1.5; }
   `;
 
   const wrap = document.createElement("div");
@@ -331,6 +343,33 @@
     rrcSelect.disabled = off;
     rrcSub.classList.toggle("disabled", off);
   }
+
+  const volSub = document.createElement("div");
+  volSub.className = "sub";
+  volSub.textContent = L.volume;
+  body.appendChild(volSub);
+  const volRow = document.createElement("div");
+  volRow.className = "volRow";
+  const volInput = document.createElement("input");
+  volInput.type = "range";
+  volInput.min = "0";
+  volInput.max = "100";
+  volInput.step = "5";
+  volInput.setAttribute("aria-label", L.volume);
+  const volVal = document.createElement("span");
+  volVal.className = "volVal";
+  volRow.append(volInput, volVal);
+  body.appendChild(volRow);
+  volInput.addEventListener("input", () => {
+    volVal.textContent = `${volInput.value}%`;
+  });
+
+  const evAway = checkboxRow("awayBoost", L.awayBoost);
+  body.appendChild(evAway.row);
+  const awayNote = document.createElement("div");
+  awayNote.className = "awayNote";
+  awayNote.textContent = L.awayBoostNote;
+  body.appendChild(awayNote);
 
   const skSub = document.createElement("div");
   skSub.className = "sub";
@@ -588,6 +627,9 @@
       : "5";
     rrcSelect.value = String(s.reRingCount || 1);
     updateReRingState();
+    volInput.value = String(Number.isFinite(s.volume) ? s.volume : 100);
+    volVal.textContent = `${volInput.value}%`;
+    evAway.input.checked = s.awayBoost !== false;
     skSelect.value = ["off", "ctrl", "alt", "meta"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
@@ -631,6 +673,8 @@
       ringCount: Number(rcSelect.value) || 1,
       reRing: rrSelect.value,
       reRingCount: Number(rrcSelect.value) || 1,
+      volume: Number(volInput.value),
+      awayBoost: evAway.input.checked,
       enterGuard: skSelect.value,
       seasonPreview: snSelect.value,
       whisper: {
@@ -665,6 +709,8 @@
     rcSelect,
     rrSelect,
     rrcSelect,
+    volInput,
+    evAway.input,
     skSelect,
     snSelect,
     wpSwitch,

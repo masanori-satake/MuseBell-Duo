@@ -75,3 +75,18 @@ test("panel scrolls internally with a reserved scrollbar gutter", () => {
   assert.ok(source.includes("max-height: calc(100vh - 92px)"));
   assert.ok(source.includes("box-sizing: border-box"));
 });
+
+test("volume slider and away boost are wired, bell is 呼び鈴", () => {
+  for (const s of [
+    "呼び鈴の音量",
+    "離席中は音量を上げる",
+    "Call bell volume",
+    "Ring louder while away",
+    "volInput",
+    "evAway",
+    "awayBoost",
+  ]) {
+    assert.ok(source.includes(s), `panel.js includes ${s}`);
+  }
+  assert.ok(!source.includes("ベル"), "no ベル in panel.js");
+});
