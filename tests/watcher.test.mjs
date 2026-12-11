@@ -1210,6 +1210,56 @@ test("after answering, an identical new question rings again", async () => {
   );
 });
 
+test("a second identical question rings while the first is unanswered", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.body.appendChild(realQuestionCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+  // Same wording, same options, first card still unanswered: the
+  // new card is a new prompt and rings again (2026-12-12).
+  w.body.appendChild(realQuestionCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question", "question"],
+  );
+  w.tick();
+  assert.equal(w.notifyMessages().length, 2);
+});
+
+test("re-rendering the same question card does not ring twice", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  const card = realQuestionCard();
+  w.body.appendChild(card);
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+  // A re-render replaces the element with an identical one; the
+  // count is unchanged, so it stays quiet.
+  card.remove();
+  w.body.appendChild(realQuestionCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+});
+
+test("a second identical approval card rings while the first waits", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "approval"],
+  );
+});
+
 test("an approval card never rings as a question", async () => {
   const w = loadWatcher();
   w.body.appendChild(approvalCard());
