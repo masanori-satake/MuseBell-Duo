@@ -1343,6 +1343,38 @@ test("a second identical approval card rings while the first waits", async () =>
   );
 });
 
+test("approving does not re-ring a leftover unanswered question", async () => {
+  const w = loadWatcher();
+  // An unanswered question is left in the stream (baseline, silent).
+  const question = realQuestionCard();
+  w.body.appendChild(question);
+  await flush();
+  await flush();
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  // An approval card arrives and rings; the stream re-renders and
+  // the leftover question drops out of detection for a sweep
+  // (virtualised list), then the user approves and it comes back.
+  const approval = approvalCard();
+  w.body.appendChild(approval);
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+  question.remove();
+  w.tick();
+  approval.remove();
+  w.body.appendChild(realQuestionCard());
+  w.tick();
+  // The returning leftover is the same old question, not a new one:
+  // no "question" toast after approving (observed 2026-12-12).
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+});
+
 test("an approval card never rings as a question", async () => {
   const w = loadWatcher();
   w.body.appendChild(approvalCard());
