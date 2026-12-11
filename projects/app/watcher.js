@@ -1084,6 +1084,15 @@
   // ---- Watch loop ----
   let busySince = null;
   let lastUnread = null;
+  // A background-chat ring waits out a short grace period before it
+  // sounds (see the unread block in sweep): { timer } while pending.
+  let pendingSidechat = null;
+  const SIDECHAT_GRACE_MS = 4000;
+  function cancelPendingSidechat() {
+    if (!pendingSidechat) return;
+    window.clearTimeout(pendingSidechat.timer);
+    pendingSidechat = null;
+  }
   let questionBaselineDone = false;
   const seenDialogs = new Map(); // fingerprint -> element
 
@@ -1268,16 +1277,50 @@
     // it does not ring as "activity in a background chat" (observed
     // 2026-12-12: approving in the open side chat toasted as another
     // chat). The approval/question ring itself is unaffected.
+    //
+    // The badge can also grow a beat BEFORE the card is detected, so
+    // a background-chat ring waits out a short grace period: if an
+    // approval/question card appears meanwhile, the pending ring is
+    // cancelled and only the baseline moves. Further increases
+    // during the wait fold into the same single ring, and if the
+    // unread count falls back to the baseline the ring is dropped.
+    // A real background chat still rings, a few seconds later.
     const attentionActive = approvals.length + questions.length > 0;
     const unread = unreadCount();
     if (lastUnread === null) {
       lastUnread = unread;
-    } else if (unread > lastUnread) {
-      if (settings.events.sidechat && !attentionActive) {
-        notify("sidechat", t.sidechatTitle, t.sidechatMessage);
-      }
+    } else if (attentionActive) {
+      cancelPendingSidechat();
       lastUnread = unread;
-    } else if (unread < lastUnread) {
+    } else if (unread > lastUnread) {
+      if (!settings.events.sidechat) {
+        cancelPendingSidechat();
+        lastUnread = unread;
+      } else if (!pendingSidechat) {
+        const timer = window.setTimeout(() => {
+          pendingSidechat = null;
+          // Re-check at fire time: a card may have appeared without
+          // a sweep in between, and the unread may have been read.
+          const nowUnread = unreadCount();
+          if (detectDialogs().length > 0) {
+            lastUnread = nowUnread;
+            return;
+          }
+          if (nowUnread > lastUnread && settings.events.sidechat) {
+            notify("sidechat", t.sidechatTitle, t.sidechatMessage);
+          }
+          lastUnread = nowUnread;
+        }, SIDECHAT_GRACE_MS);
+        // In the browser this is a number; under Node tests it is a
+        // Timeout that must not hold the process open.
+        if (timer && typeof timer.unref === "function") timer.unref();
+        pendingSidechat = { timer };
+      }
+      // While pending, lastUnread stays at the old baseline so the
+      // fire-time comparison still sees the increase.
+    } else {
+      // Back at (or below) the baseline: nothing left to announce.
+      cancelPendingSidechat();
       lastUnread = unread;
     }
   }

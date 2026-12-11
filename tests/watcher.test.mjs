@@ -274,6 +274,13 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
+// Background-chat rings wait out a 4s grace period (so a badge bump
+// that precedes an approval/question card on this page can be
+// cancelled). Fire the pending grace timer(s) to let them sound.
+function fireSidechatGrace(timers) {
+  timers.filter((t) => t.ms === 4000).forEach((t) => t.fn());
+}
+
 function el(tag, attrs, text, children = []) {
   const node = new El(tag, attrs, text);
   for (const c of children) node.appendChild(c);
@@ -386,13 +393,17 @@ test("completion rings after a busy period past the threshold", async () => {
 });
 
 test("an unread-count increase rings the background-chat bell", async () => {
-  const w = loadWatcher();
+  const timers = [];
+  const w = loadWatcher({ timers });
   const badge = el("span", { "aria-label": "3 unread chats" });
   w.body.appendChild(badge);
   await flush();
   await flush();
   badge.setAttribute("aria-label", "5 unread chats");
   w.tick();
+  // Grace period first: nothing yet, then the ring sounds.
+  assert.equal(w.notifyMessages().length, 0);
+  fireSidechatGrace(timers);
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["sidechat"],
@@ -400,7 +411,8 @@ test("an unread-count increase rings the background-chat bell", async () => {
 });
 
 test("unread increase during an approval card does not ring as another chat", async () => {
-  const w = loadWatcher();
+  const timers = [];
+  const w = loadWatcher({ timers });
   const badge = el("span", { "aria-label": "3 unread chats" });
   w.body.appendChild(badge);
   await flush();
@@ -428,6 +440,7 @@ test("unread increase during an approval card does not ring as another chat", as
   w.tick();
   badge.setAttribute("aria-label", "6 unread chats");
   w.tick();
+  fireSidechatGrace(timers);
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["approval", "sidechat"],
@@ -455,8 +468,67 @@ test("unread increase during a question card does not ring as another chat", asy
   );
 });
 
+test("badge bump just before an approval card does not toast as another chat", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  const badge = el("span", { "aria-label": "3 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  // The badge grows first (the 2026-12-12 real-device order): the
+  // background-chat ring is only pending, not yet sounded.
+  badge.setAttribute("aria-label", "4 unread chats");
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  // Then the approval card is detected on this page: the pending
+  // ring is cancelled and only the approval sounds.
+  const card = el("div", {}, "", [button("許可する"), button("許可しない")]);
+  w.body.appendChild(card);
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+});
+
+test("further unread increases during the grace period fold into one ring", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  const badge = el("span", { "aria-label": "1 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  badge.setAttribute("aria-label", "2 unread chats");
+  w.tick();
+  badge.setAttribute("aria-label", "4 unread chats");
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("unread read during the grace period does not ring", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  const badge = el("span", { "aria-label": "1 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  badge.setAttribute("aria-label", "2 unread chats");
+  w.tick();
+  // Read before the grace period ends: back to the baseline.
+  badge.setAttribute("aria-label", "1 unread chats");
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.equal(w.notifyMessages().length, 0);
+});
+
 test("unread dots (data-testid, no label) ring the background-chat bell", async () => {
-  const w = loadWatcher();
+  const timers = [];
+  const w = loadWatcher({ timers });
   const dot = () =>
     el("span", { "data-testid": "hatch-chat-switcher-unread-indicator" });
   w.body.appendChild(dot());
@@ -464,6 +536,7 @@ test("unread dots (data-testid, no label) ring the background-chat bell", async 
   await flush();
   w.body.appendChild(dot());
   w.tick();
+  fireSidechatGrace(timers);
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["sidechat"],
@@ -487,7 +560,8 @@ test("unread dots take precedence over labelled badges", async () => {
 });
 
 test("sidebar nav badge rings on non-chat views (no chat list)", async () => {
-  const w = loadWatcher();
+  const timers = [];
+  const w = loadWatcher({ timers });
   // Feed view: no switcher dots rendered; the sidebar chat item carries
   // the blue-dot badge and the count in its aria-label (2026-12-09 probe).
   const nav = el("a", {
@@ -503,6 +577,7 @@ test("sidebar nav badge rings on non-chat views (no chat list)", async () => {
   nav.appendChild(badge);
   nav.setAttribute("aria-label", "チャット、お知らせ1件");
   w.tick();
+  fireSidechatGrace(timers);
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["sidechat"],
@@ -510,11 +585,13 @@ test("sidebar nav badge rings on non-chat views (no chat list)", async () => {
   // Count grows while staying on the Feed view: rings again.
   nav.setAttribute("aria-label", "チャット、お知らせ2件");
   w.tick();
+  fireSidechatGrace(timers);
   assert.equal(w.notifyMessages().length, 2);
 });
 
 test("view transitions do not false-ring (nav and dots agree)", async () => {
-  const w = loadWatcher();
+  const timers = [];
+  const w = loadWatcher({ timers });
   const nav = el("a", {
     "data-testid": "hatch-nav-chat",
     "aria-label": "チャット、お知らせ1件",
@@ -545,6 +622,7 @@ test("view transitions do not false-ring (nav and dots agree)", async () => {
   nav.setAttribute("aria-label", "チャット、お知らせ1件");
   w.tick();
   w.tick();
+  fireSidechatGrace(timers);
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["sidechat"],
@@ -552,7 +630,8 @@ test("view transitions do not false-ring (nav and dots agree)", async () => {
 });
 
 test("plain nav label without badge or count phrase is not unread", async () => {
-  const w = loadWatcher();
+  const timers = [];
+  const w = loadWatcher({ timers });
   const nav = el("a", {
     "data-testid": "hatch-nav-chat",
     "aria-label": "Chat",
@@ -570,6 +649,7 @@ test("plain nav label without badge or count phrase is not unread", async () => 
   );
   nav.setAttribute("aria-label", "Chat");
   w.tick();
+  fireSidechatGrace(timers);
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["sidechat"],
