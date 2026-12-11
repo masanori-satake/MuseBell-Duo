@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.3] - 2026-12-12
+
+### English
+
+- Fixed background-chat unread not ringing while the chat list is visible. In that view the only unread signal is the blue dot on the chat-list row itself: the sidebar nav label stays plain, its badge is absent, and no switcher dots render, so the count read zero. Row dots are now counted too, taking the max across the row, switcher, and sidebar signals so the same unread is never counted twice and moving between the list and Feed views does not false-ring. The attention-plus-grace guard against the open chat's own approval card toasting as another chat is unchanged.
+
+### 日本語
+
+- チャット一覧が見えている画面で、別チャットの未読が鳴らなかった問題を直しました。その画面では未読の信号は一覧の行に付く青い点だけで、サイドバーの表示は素のまま、バッジも切り替え用ドットも出ないため、未読数が0と読まれていました。一覧行の点も数えるようにし、一覧・切り替え・サイドバーの各信号の最大値を取ることで、同じ未読を二重に数えず、一覧表示とフィード表示を行き来しても誤って鳴りません。開いているチャット自身の承認カードを別のチャットと誤認しないための、注意状態と猶予の仕組みは従来通りです。
+
 ## [1.3.2] - 2026-12-12
 
 ### English
