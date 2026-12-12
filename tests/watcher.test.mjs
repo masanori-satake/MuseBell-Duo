@@ -1316,6 +1316,27 @@ test("leftover questions rendering in stages after load stay quiet", async () =>
   assert.equal(w.bell.isAttention(), true);
 });
 
+test("a leftover question does not suppress background-chat rings", async () => {
+  const timers = [];
+  const w = loadWatcher({ timers });
+  // Unanswered question absorbed into the load baseline: it holds
+  // no attention, so a later unread increase in another chat is
+  // a real background-chat ring, not this page's own prompt.
+  w.body.appendChild(realQuestionCard());
+  await flush();
+  await flush();
+  w.advance(30000);
+  w.body.appendChild(
+    el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
+  );
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
 test("leftover approval cards rendering in stages after load stay quiet", async () => {
   const w = loadWatcher();
   await flush();
