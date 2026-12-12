@@ -145,7 +145,7 @@ class El extends ElementStub {
   }
 }
 
-function loadWatcher({ settings, timers, audioPeaks } = {}) {
+function loadWatcher({ settings, timers, audioPeaks, audioThrows } = {}) {
   const root = new El("html");
   const body = root.appendChild(new El("body"));
   const messages = [];
@@ -178,6 +178,13 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
       return 1;
     },
   };
+  if (audioThrows) {
+    windowStub.AudioContext = class {
+      constructor() {
+        throw new Error("audio unavailable");
+      }
+    };
+  }
   if (audioPeaks) {
     windowStub.AudioContext = class {
       constructor() {
@@ -407,13 +414,14 @@ test("an English 'Not now' / 'Allow' pair rings", async () => {
 });
 
 test("completion rings after a busy period past the threshold", async () => {
-  const w = loadWatcher({ settings: { thresholdMinutes: 0.001 } });
+  // The threshold is whole minutes (1-120) since 1.3.8, so this
+  // runs a full busy minute on the fake clock (10s per tick).
+  const w = loadWatcher({ settings: { thresholdMinutes: 1 } });
   const spinner = el("div", { class: "animate-spin" });
   w.body.appendChild(spinner);
   await flush();
   await flush();
-  await new Promise((r) => setTimeout(r, 120));
-  w.tick();
+  for (let i = 0; i < 6; i++) w.tick();
   assert.ok(
     w.events.some((e) => e.type === "musebell:armed" && e.detail.active),
   );
@@ -1001,9 +1009,10 @@ test("the wait threshold is capped at 120", async () => {
   const bad = loadWatcher({ settings: { thresholdMinutes: 0 } });
   await flush();
   assert.equal(bad.bell.getSettings().thresholdMinutes, 3);
+  // Fractions round to whole minutes, never below 1 (1.3.8).
   const tiny = loadWatcher({ settings: { thresholdMinutes: 0.5 } });
   await flush();
-  assert.equal(tiny.bell.getSettings().thresholdMinutes, 0.5);
+  assert.equal(tiny.bell.getSettings().thresholdMinutes, 1);
 });
 
 test("re-ring settings merge: defaults, carry-over, invalid values", async () => {
@@ -1625,4 +1634,157 @@ test("volume and awayBoost merge: defaults, clamp, invalid values", async () => 
   await flush();
   assert.equal(bad.bell.getSettings().volume, 100);
   assert.equal(bad.bell.getSettings().awayBoost, true);
+});
+
+// ---- 1.3.8 audit fixes (PR-A) ----
+
+test("a question card re-rings as a question, not an approval", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(questionCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  const reRings = timers.filter((t) => t.ms === 3 * 60000);
+  assert.equal(reRings.length, 1);
+  reRings[0].fn();
+  assert.equal(w.notifyMessages().length, 2);
+  assert.equal(w.notifyMessages()[1].kind, "question");
+  assert.equal(w.notifyMessages()[1].title, "Muse が質問しています");
+});
+
+test("approval alerts off: no attention, background chats still ring", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { events: { approval: false } },
+    timers,
+  });
+  const badge = el("span", { "aria-label": "1 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  badge.setAttribute("aria-label", "2 unread chats");
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("broken stored settings are normalised in mergeSettings", async () => {
+  const env = loadWatcher({
+    settings: {
+      events: { approval: "false", completion: 0, sidechat: null },
+      thresholdMinutes: 2.6,
+      whisper: {
+        bedtime: { enabled: true, start: "99:99", end: "25:70" },
+        focus: { enabled: true, start: "23:59", end: "17:00" },
+      },
+    },
+  });
+  await flush();
+  const s = env.bell.getSettings();
+  // Non-boolean event flags fall back to the defaults, so a stored
+  // "false" string can never read as ON.
+  assert.deepEqual(
+    { ...s.events },
+    { approval: true, completion: true, sidechat: true },
+  );
+  assert.equal(s.thresholdMinutes, 3);
+  assert.equal(s.whisper.bedtime.start, "22:00");
+  assert.equal(s.whisper.bedtime.end, "07:00");
+  assert.equal(s.whisper.focus.start, "23:59");
+  // A real boolean OFF is kept as OFF.
+  const off = loadWatcher({ settings: { events: { approval: false } } });
+  await flush();
+  assert.equal(off.bell.getSettings().events.approval, false);
+  assert.equal(off.bell.getSettings().events.sidechat, true);
+});
+
+test("a throwing first sweep does not kill the watcher", async () => {
+  const w = loadWatcher();
+  const bad = el("div", { class: "animate-spin" });
+  bad.getBoundingClientRect = () => {
+    throw new Error("unexpected DOM shape");
+  };
+  w.body.appendChild(bad);
+  await flush();
+  await flush();
+  // The interval was installed before the first sweep, so once the
+  // offending node is gone the watcher recovers on its own.
+  bad.remove();
+  w.tick(); // first successful sweep; the settle window starts here
+  w.advance(30000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+});
+
+test("a sound failure does not swallow the toast", async () => {
+  const env = loadWatcher({ settings: {}, audioThrows: true });
+  await flush();
+  env.bell.testNotify();
+  assert.equal(env.notifyMessages().length, 1);
+  assert.equal(env.notifyMessages()[0].kind, "test");
+});
+
+test("re-ring count carries over a settings change", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 2 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+  timers.filter((t) => t.ms === 3 * 60000)[0].fn();
+  assert.equal(w.notifyMessages().length, 2);
+  // Changing the interval reschedules under the new terms, but the
+  // one re-ring already spent stays spent: one more, not two.
+  w.fireStorageChange({ reRing: "5", reRingCount: 2 });
+  const fiveMin = () => timers.filter((t) => t.ms === 5 * 60000);
+  assert.equal(fiveMin().length, 1);
+  fiveMin()[0].fn();
+  assert.equal(w.notifyMessages().length, 3);
+  assert.equal(fiveMin().length, 1);
+});
+
+test("an identical second card does not refill the re-ring count", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  timers.filter((t) => t.ms === 3 * 60000)[0].fn();
+  assert.equal(w.notifyMessages().length, 2);
+  // The identical second card rings for itself, but the re-ring
+  // allowance for this wording is already spent.
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 3);
+  assert.equal(timers.filter((t) => t.ms === 3 * 60000).length, 1);
 });

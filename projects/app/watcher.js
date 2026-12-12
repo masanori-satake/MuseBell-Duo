@@ -85,7 +85,10 @@
 
   function mergeWhisperSlot(raw, def) {
     if (!raw || typeof raw !== "object") return { ...def, days: [...def.days] };
-    const ok = (v) => (/^\d{2}:\d{2}$/.test(v || "") ? v : null);
+    const ok = (v) => {
+      const m = /^(\d{2}):(\d{2})$/.exec(v || "");
+      return m && Number(m[1]) <= 23 && Number(m[2]) <= 59 ? v : null;
+    };
     const days = Array.isArray(raw.days)
       ? [
           ...new Set(
@@ -193,13 +196,24 @@
   function mergeSettings(raw) {
     if (!raw || typeof raw !== "object")
       return structuredClone(DEFAULT_SETTINGS);
+    const rawEvents =
+      raw.events && typeof raw.events === "object" ? raw.events : {};
+    const eventOn = (name) =>
+      typeof rawEvents[name] === "boolean"
+        ? rawEvents[name]
+        : DEFAULT_SETTINGS.events[name];
     return {
-      events: { ...DEFAULT_SETTINGS.events, ...(raw.events || {}) },
-      // Capped at 120: a stray extra digit (30000) must not be able
-      // to disable completion alerts silently.
+      events: {
+        approval: eventOn("approval"),
+        completion: eventOn("completion"),
+        sidechat: eventOn("sidechat"),
+      },
+      // Whole minutes, 1-120: a stray extra digit (30000) must not
+      // be able to disable completion alerts silently, and a stray
+      // fraction must not make every reply "long".
       thresholdMinutes:
         Number.isFinite(raw.thresholdMinutes) && raw.thresholdMinutes > 0
-          ? Math.min(120, raw.thresholdMinutes)
+          ? Math.min(120, Math.max(1, Math.round(raw.thresholdMinutes)))
           : DEFAULT_SETTINGS.thresholdMinutes,
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
@@ -546,8 +560,15 @@
 
   // ---- Notify ----
   function notify(kind, title, message) {
-    if (settings.delivery === "sound" || settings.delivery === "both")
-      ring(kind);
+    // Sound and toast are independent: an audio failure (a broken
+    // AudioContext, a bad season melody) must not swallow the toast.
+    if (settings.delivery === "sound" || settings.delivery === "both") {
+      try {
+        ring(kind);
+      } catch {
+        // The toast below still goes out.
+      }
+    }
     if (settings.delivery === "toast" || settings.delivery === "both") {
       safeSend({ type: "musebell-notify", kind, title, message });
     }
@@ -1140,8 +1161,12 @@
   //   attention   how many of those arrived after the settle
   //               window and rang. The attention dot follows
   //               these only, so a leftover card holds no dot.
-  //   isQuestion  question cards get the memory below; approval
-  //               cards do not need it.
+  //   isQuestion  question cards get the memory below, and their
+  //               re-rings ring as questions, not approvals.
+  //   reRingLeft  re-rings still owed for this card, or null until
+  //               first scheduled. Kept here so rescheduling (a
+  //               settings change, an identical second card) does
+  //               not refill the count.
   //   memoryCount / memoryUntil
   //               a question that dropped out of detection
   //               without being answered (the virtualised stream
@@ -1219,9 +1244,10 @@
     return [...approvals, ...detectQuestions(approvals)];
   }
 
-  // Re-ring while unanswered: if an approval prompt is still waiting
-  // after the chosen interval, ring again (up to the chosen count),
-  // so one missed ring while away is not the end of it. The schedule
+  // Re-ring while unanswered: if an approval or question prompt is
+  // still waiting after the chosen interval, ring again (up to the
+  // chosen count, in the same kind it first rang as), so one missed
+  // ring while away is not the end of it. The schedule
   // belongs to the specific dialog: it is cancelled when that dialog
   // disappears (approved/denied) or is replaced by another, and at
   // fire time detection runs again and only the same dialog still
@@ -1243,9 +1269,18 @@
     if (!settings.events.approval || settings.reRing === "off") return;
     const intervalMs = Number(settings.reRing) * 60000;
     if (!Number.isFinite(intervalMs) || intervalMs <= 0) return;
+    const card = dialogState.get(key);
+    if (!card) return;
+    // The remaining count lives on the card, so rescheduling under
+    // new terms (or for an identical second card) carries it over
+    // instead of refilling it; lowering the cap trims it.
+    card.reRingLeft = Math.min(
+      card.reRingLeft ?? settings.reRingCount,
+      settings.reRingCount,
+    );
+    if (card.reRingLeft <= 0) return;
     const entry = { timer: null, cancelled: false };
     reRingTimers.set(key, entry);
-    let left = settings.reRingCount;
     const step = () => {
       entry.timer = window.setTimeout(() => {
         entry.timer = null;
@@ -1257,9 +1292,11 @@
           reRingTimers.delete(key);
           return;
         }
-        notify("approval", t.approvalTitle, t.approvalMessage);
-        left -= 1;
-        if (left > 0 && !entry.cancelled) step();
+        if (card.isQuestion)
+          notify("question", t.questionTitle, t.questionMessage);
+        else notify("approval", t.approvalTitle, t.approvalMessage);
+        card.reRingLeft -= 1;
+        if (card.reRingLeft > 0 && !entry.cancelled) step();
         else reRingTimers.delete(key);
       }, intervalMs);
       // In the browser this is a number; under Node tests it is a
@@ -1270,7 +1307,7 @@
     step();
   }
 
-  function sweep() {
+  function sweepOnce() {
     refreshSeason();
     refreshWhisper();
     // Completion: busy -> idle after at least the threshold.
@@ -1325,6 +1362,7 @@
           count: 0,
           attention: 0,
           isQuestion: kind === "question",
+          reRingLeft: null,
           memoryCount: 0,
           memoryUntil: 0,
         };
@@ -1344,9 +1382,11 @@
         return;
       }
       entry.count = occurrence + 1;
-      if (settling) return;
+      // A card absorbed silently — still settling after load, or
+      // approval alerts turned off — holds no attention: no dot,
+      // and it must not suppress background-chat rings either.
+      if (settling || !settings.events.approval) return;
       entry.attention += 1;
-      if (!settings.events.approval) return;
       notify(
         kind,
         kind === "question" ? t.questionTitle : t.approvalTitle,
@@ -1372,6 +1412,7 @@
         if (entry.isQuestion && entry.count > 0 && !answeredKeys.has(key)) {
           entry.memoryCount = entry.count;
           entry.memoryUntil = now + QUESTION_MEMORY_MS;
+          entry.reRingLeft = null;
           entry.count = 0;
           entry.attention = 0;
         } else {
@@ -1381,6 +1422,7 @@
         if (entry.isQuestion && !answeredKeys.has(key)) {
           entry.memoryCount = entry.count;
           entry.memoryUntil = now + QUESTION_MEMORY_MS;
+          entry.reRingLeft = null;
         }
         entry.count = current;
         entry.attention = Math.min(entry.attention, current);
@@ -1448,6 +1490,16 @@
     }
   }
 
+  // One bad sweep (an unexpected DOM shape) must not kill the
+  // watcher: swallow it and let the next sweep try again.
+  function sweep() {
+    try {
+      sweepOnce();
+    } catch {
+      // Stay quiet; the interval below keeps watching.
+    }
+  }
+
   let sweepTimer = null;
   function scheduleSweep() {
     if (sweepTimer !== null) return;
@@ -1458,7 +1510,8 @@
   }
 
   settingsReady.then(() => {
-    sweep();
+    // Install the observer and interval before the first sweep, so
+    // even a throwing first sweep cannot leave the bell unwatched.
     const observer = new MutationObserver(scheduleSweep);
     observer.observe(document.documentElement, {
       childList: true,
@@ -1467,5 +1520,6 @@
       attributeFilter: ["aria-busy", "aria-label", "class", "role"],
     });
     window.setInterval(sweep, 2000);
+    sweep();
   });
 })();

@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.8] - 2026-12-12
+
+### English
+
+- Hardening from an audit of the 1.3.x changes, with no new features. A question card left unanswered now re-rings as a question (same sound shape and wording) instead of as an approval; questions are re-ring targets just like approvals. Turning approval alerts off no longer lights the attention dot or suppresses background-chat rings. One unexpected page shape can no longer kill the watcher silently, and a sound failure no longer swallows the toast. Stored settings are normalised more strictly (event flags must be real booleans, whisper times must be real clock times, the wait threshold is whole minutes from 1 to 120), and the re-ring allowance is no longer refilled by a settings change or an identical second card.
+
+### 日本語
+
+- 1.3系の変更に対する監査を受けた堅牢化で、新機能はありません。未回答のままの質問カードの再鳴動が、承認としてではなく質問として（同じ鳴り方・同じ文言で）鳴るようになりました。質問も承認と同じく再鳴動の対象です。承認の通知をOFFにしても注意表示が付かず、別チャットの通知も止まらなくなりました。想定外の画面形状が1つあっても監視が無言で止まることはなくなり、音の失敗でトーストが消えることもなくなりました。保存された設定の検証を厳しくし（イベントのON/OFFは真偽値のみ、ウィスパーの時刻は実在する時刻のみ、待機の閾値は1〜120の整数分）、再鳴動の回数が設定変更や同一文面の2枚目のカードで満タンに戻らなくなりました。
+
 ## [1.3.7] - 2026-12-12
 
 ### English
