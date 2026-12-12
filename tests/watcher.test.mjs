@@ -2010,3 +2010,103 @@ test("re-ring follows the remaining kind after a fingerprint collision", async (
     ["approval", "question", "approval"],
   );
 });
+
+// ---- 1.3.9 notification category tag ----
+
+test("category tag is off by default and absent from the body", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  assert.equal(w.bell.getSettings().categoryTag, false);
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  w.bell.testNotify();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.message),
+    ["承認や確認が必要になっています。", "通知はこのように届きます。"],
+  );
+});
+
+test("category tag appends the reserved string for each kind", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { categoryTag: true, thresholdMinutes: 1 },
+    timers,
+  });
+  const badge = el("span", { "aria-label": "3 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  w.body.appendChild(questionCard());
+  w.tick();
+  badge.setAttribute("aria-label", "5 unread chats");
+  w.tick();
+  // The approval/question cards suppress the unread ring while
+  // they are up; remove them so the background chat can ring.
+  for (const child of [...w.body.children]) {
+    if (child !== badge) child.remove();
+  }
+  w.tick();
+  badge.setAttribute("aria-label", "6 unread chats");
+  w.tick();
+  fireSidechatGrace(timers);
+  const spinner = el("div", { class: "animate-spin" });
+  w.body.appendChild(spinner);
+  for (let i = 0; i < 6; i++) w.tick();
+  spinner.remove();
+  w.tick();
+  w.bell.testNotify();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => [m.kind, m.message]),
+    [
+      ["approval", "承認や確認が必要になっています。 [musebell:approval]"],
+      ["question", "選択肢への回答を待っています。 [musebell:question]"],
+      [
+        "sidechat",
+        "別のチャットに新しい投稿が届いています。 [musebell:sidechat]",
+      ],
+      ["completion", "長い待機が終わりました。 [musebell:completion]"],
+      ["test", "通知はこのように届きます。 [musebell:test]"],
+    ],
+  );
+});
+
+test("category tag marks a re-ring with :again", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { categoryTag: true, reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  w.body.appendChild(questionCard());
+  w.tick();
+  const reRings = timers.filter((t) => t.ms === 3 * 60000);
+  assert.equal(reRings.length, 2);
+  reRings.forEach((t) => t.fn());
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.message),
+    [
+      "承認や確認が必要になっています。 [musebell:approval]",
+      "選択肢への回答を待っています。 [musebell:question]",
+      "承認や確認が必要になっています。 [musebell:approval:again]",
+      "選択肢への回答を待っています。 [musebell:question:again]",
+    ],
+  );
+});
+
+test("a broken stored categoryTag value falls back to off", async () => {
+  const bad = loadWatcher({ settings: { categoryTag: "yes" } });
+  await flush();
+  assert.equal(bad.bell.getSettings().categoryTag, false);
+  const on = loadWatcher({ settings: { categoryTag: true } });
+  await flush();
+  assert.equal(on.bell.getSettings().categoryTag, true);
+});

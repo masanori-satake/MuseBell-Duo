@@ -21,6 +21,12 @@
     // (capped) so the call carries to wherever the user went.
     // Whisper mode overrides this: quiet intent wins.
     awayBoost: true,
+    // Append a language-independent category tag (e.g.
+    // "[musebell:approval]") to the notification body, so a tool
+    // the user runs themselves can tell notifications apart by
+    // kind without depending on the display language or wording.
+    // Off by default; the extension itself sends nothing anywhere.
+    categoryTag: false,
     reRing: "5", // re-ring while approval unanswered: 'off' | '3' | '5' | '10' (minutes)
     reRingCount: 1, // how many re-rings at most
     enterGuard: "off", // send key: 'off' | 'ctrl' | 'alt' | 'meta'
@@ -228,6 +234,10 @@
         typeof raw.awayBoost === "boolean"
           ? raw.awayBoost
           : DEFAULT_SETTINGS.awayBoost,
+      categoryTag:
+        typeof raw.categoryTag === "boolean"
+          ? raw.categoryTag
+          : DEFAULT_SETTINGS.categoryTag,
       reRing: ["off", "3", "5", "10"].includes(raw.reRing)
         ? raw.reRing
         : DEFAULT_SETTINGS.reRing,
@@ -559,7 +569,17 @@
   }
 
   // ---- Notify ----
-  function notify(kind, title, message) {
+  // Reserved category tags, appended to the notification body when
+  // the categoryTag setting is on. These strings are a public
+  // promise (documented in the README): tools watching OS
+  // notifications match on them, so they never change with the
+  // display language or wording. New kinds, if any, are added in
+  // the same shape; a re-ring appends ":again" before the bracket.
+  function categoryTagFor(kind, again) {
+    return `[musebell:${kind}${again ? ":again" : ""}]`;
+  }
+
+  function notify(kind, title, message, again = false) {
     // Sound and toast are independent: an audio failure (a broken
     // AudioContext, a bad season melody) must not swallow the toast.
     if (settings.delivery === "sound" || settings.delivery === "both") {
@@ -570,7 +590,10 @@
       }
     }
     if (settings.delivery === "toast" || settings.delivery === "both") {
-      safeSend({ type: "musebell-notify", kind, title, message });
+      const body = settings.categoryTag
+        ? `${message} ${categoryTagFor(kind, again)}`
+        : message;
+      safeSend({ type: "musebell-notify", kind, title, message: body });
     }
   }
 
@@ -1333,8 +1356,8 @@
         if (card.isQuestion && !hasQuestion) card.isQuestion = false;
         else if (!card.isQuestion && !hasApproval) card.isQuestion = true;
         if (card.isQuestion)
-          notify("question", t.questionTitle, t.questionMessage);
-        else notify("approval", t.approvalTitle, t.approvalMessage);
+          notify("question", t.questionTitle, t.questionMessage, true);
+        else notify("approval", t.approvalTitle, t.approvalMessage, true);
         card.reRingLeft -= 1;
         if (card.reRingLeft > 0 && !entry.cancelled) step();
         else reRingTimers.delete(key);
