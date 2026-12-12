@@ -158,6 +158,7 @@ function loadWatcher({ settings, timers, audioPeaks, audioThrows } = {}) {
     addEventListener: () => {},
   };
   const windowStub = {
+    location: { pathname: "/thread/aaa" },
     addEventListener: () => {},
     dispatchEvent: (e) => {
       events.push(e);
@@ -295,6 +296,10 @@ function loadWatcher({ settings, timers, audioPeaks, audioThrows } = {}) {
     tickSmall: () => {
       fakeNow += 2000;
       if (intervalCallback) intervalCallback();
+    },
+    // In-page navigation: the next sweep sees a new pathname.
+    navigate: (pathname) => {
+      windowStub.location.pathname = pathname;
     },
     fireStorageChange: (next) =>
       storageListener &&
@@ -1859,5 +1864,57 @@ test("losing one of two identical questions keeps the re-ring allowance", async 
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["question", "question", "question", "question"],
+  );
+});
+
+test("leftover cards at the navigation destination stay quiet", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(30000); // load settle long over
+  w.tick();
+  // Opening another chat renders its leftover unanswered cards
+  // (approval and question alike, 2026-12-12): the navigation
+  // settle window absorbs them — no ring, no attention dot.
+  w.navigate("/thread/bbb");
+  w.body.appendChild(approvalCard());
+  w.body.appendChild(questionCard());
+  w.tickSmall();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+  // A later stage of the same history rendering stays quiet too.
+  w.body.appendChild(realQuestionCard());
+  w.tickSmall();
+  assert.equal(w.notifyMessages().length, 0);
+  // Once the window has passed, a genuinely new card rings.
+  w.advance(30000);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, "移動後に来た新しい質問ですか？"),
+      el("div", {}, "", [button("案Eで進める"), button("案Fで進める")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  assert.equal(w.bell.isAttention(), true);
+});
+
+test("no pathname change, no navigation settle window", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(30000);
+  w.tick();
+  // Same pathname (a query/hash change inside the chat looks like
+  // this): a new card rings immediately, nothing is absorbed.
+  w.navigate("/thread/aaa");
+  w.body.appendChild(approvalCard());
+  w.tickSmall();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
   );
 });

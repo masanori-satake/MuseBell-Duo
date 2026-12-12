@@ -1146,12 +1146,27 @@
   // busy stream cannot postpone real prompts for long. A genuine
   // prompt or unread arriving inside the window is absorbed
   // into the baseline; that is the accepted trade-off.
+  //
+  // The same window is re-armed, shorter, on in-page navigation
+  // (chat to chat, feed/space to chat): the destination's history
+  // renders its leftover unanswered cards in stages just like a
+  // reload does, and without this they ring as brand-new prompts
+  // (observed 2026-12-12: opening a side chat toasted its leftover
+  // approval card). One window, one mechanism — navigation only
+  // moves its end. The card-count extension stays in force, since
+  // staged rendering is the same either way; the cap is re-armed
+  // with the window so extension cannot shrink it.
   const LOAD_SETTLE_MS = 6000;
+  const NAV_SETTLE_MS = 3000;
   const LOAD_SETTLE_EXTEND_MS = 3000;
   const LOAD_SETTLE_CAP_MS = 20000;
+  const NAV_SETTLE_CAP_MS = 10000;
   let loadSettleUntil = null;
   let loadSettleCap = null;
   let lastDialogTotal = 0;
+  // Pathname only: a query/hash change inside the same chat must
+  // not open a settle window and swallow a real prompt.
+  let lastPathname = null;
 
   // Card state, one entry per fingerprint:
   //   count       identical cards currently seen. Counting (not
@@ -1339,6 +1354,25 @@
     const approvals = detectApprovals();
     const questions = detectQuestions(approvals);
     const dialogTotal = approvals.length + questions.length;
+    // In-page navigation: re-arm the settle window (see above).
+    // Checked every sweep against the previous pathname, so no
+    // extra listeners are needed; the 2s interval bounds how late
+    // the window can start, and the mutation observer usually
+    // sweeps far sooner.
+    const pathname =
+      window.location && typeof window.location.pathname === "string"
+        ? window.location.pathname
+        : null;
+    if (
+      pathname !== null &&
+      lastPathname !== null &&
+      pathname !== lastPathname &&
+      loadSettleUntil !== null
+    ) {
+      loadSettleUntil = Math.max(loadSettleUntil, now + NAV_SETTLE_MS);
+      loadSettleCap = Math.max(loadSettleCap, now + NAV_SETTLE_CAP_MS);
+    }
+    if (pathname !== null) lastPathname = pathname;
     if (loadSettleUntil === null) {
       loadSettleUntil = now + LOAD_SETTLE_MS;
       loadSettleCap = now + LOAD_SETTLE_CAP_MS;
