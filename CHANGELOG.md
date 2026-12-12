@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.7] - 2026-12-12
+
+### English
+
+- Store listing text updated so the new features are visible: the detailed description now leads with what's new in 1.3.6 (a different ring for each moment, question-card detection, volume slider, away boost) and a short recent-updates list, in both Japanese and English, for Chrome and Edge. No change to the extension itself.
+
+### 日本語
+
+- ストア掲載文を更新し、追加機能が分かるようにしました。詳細説明の冒頭に 1.3.6 の新着（音の鳴り分け、質問カードの検知、音量スライダー、離席増幅）と最近の更新の要点を置き、日本語・英語、Chrome・Edge の両方に反映しています。拡張機能自体の変更はありません。
+
 ## [1.3.6] - 2026-12-12
 
 ### English
