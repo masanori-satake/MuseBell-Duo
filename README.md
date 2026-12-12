@@ -62,7 +62,7 @@ Open the floating bell button at the bottom-right of the Muse page. The settings
 
 A test button lets you hear and see a sample notification.
 
-#### Notification category tag
+### Notification category tag
 
 With the "Notification category tag" setting on, every OS notification carries a reserved category string at the very end of its body, after a single space: for example, `An approval or confirmation prompt is showing. [musebell:approval]`. The string is the same whatever the display language or wording, so a tool of your own that watches OS notifications (for example, one that posts to a chat service when Muse needs you) can tell the kinds apart reliably. The extension itself still sends nothing anywhere; what your tool does with the tag is up to you.
 
