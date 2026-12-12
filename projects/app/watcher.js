@@ -258,7 +258,8 @@
         prev.events.approval !== settings.events.approval
       ) {
         cancelAllReRings();
-        for (const key of seenDialogs.keys()) scheduleReRings(key);
+        for (const [key, entry] of dialogState)
+          if (entry.attention > 0) scheduleReRings(key);
       }
     }
   });
@@ -1111,43 +1112,53 @@
     window.clearTimeout(pendingSidechat.timer);
     pendingSidechat = null;
   }
-  let firstSweepDone = false;
-  // fingerprint -> how many identical cards are currently seen. The
-  // count matters: a second card with exactly the same wording as
-  // an unanswered first one is a new prompt and must ring again
-  // (observed 2026-12-12), while a re-render of the same card
-  // keeps the count and stays quiet.
-  const seenDialogs = new Map();
-  // fingerprint -> how many of the currently seen cards appeared
-  // after the first sweep (i.e. newly arrived, and rang). The
-  // attention dot follows these only: a card already in the stream
-  // at load — an unanswered question left over from before a
-  // reload — must not hold the dot, matching its silent baseline
-  // ring behaviour (observed 2026-12-12: reload lit the dot).
-  const attentionCards = new Map();
-  // fingerprint -> { count, until }: question cards that dropped
-  // out of detection without being answered. The chat stream is
-  // virtualised, so an unanswered question left in the history can
-  // unmount while an approval card comes and goes, then remount —
-  // and without this memory the returning leftover counted as a
-  // brand-new question and toasted right after approving
-  // (observed 2026-12-12). The seen count is remembered for a
-  // while so the same card coming back stays quiet; an answered
-  // card still sitting in the stream clears the memory, so asking
-  // the identical question again rings as before.
-  const questionMemory = new Map();
+  // One settle window after load covers every signal that the
+  // page renders in stages: the chat list with its unread dots,
+  // and the history with leftover approval/question cards. Right
+  // after a reload the first sweep can read zero unread and no
+  // cards, and each late batch then looks brand-new (observed
+  // 2026-12-12: reload toasted as another chat; restarting with
+  // seven unanswered questions toasted seven times). During the
+  // window, unread and cards alike are recorded as the silent
+  // baseline — no ring, no attention dot. While the card count
+  // keeps growing the window stretches a little, capped so a
+  // busy stream cannot postpone real prompts for long. A genuine
+  // prompt or unread arriving inside the window is absorbed
+  // into the baseline; that is the accepted trade-off.
+  const LOAD_SETTLE_MS = 6000;
+  const LOAD_SETTLE_EXTEND_MS = 3000;
+  const LOAD_SETTLE_CAP_MS = 20000;
+  let loadSettleUntil = null;
+  let loadSettleCap = null;
+  let lastDialogTotal = 0;
+
+  // Card state, one entry per fingerprint:
+  //   count       identical cards currently seen. Counting (not
+  //               mere presence) lets a second card with exactly
+  //               the same wording ring again, while a re-render
+  //               of the same card stays quiet.
+  //   attention   how many of those arrived after the settle
+  //               window and rang. The attention dot follows
+  //               these only, so a leftover card holds no dot.
+  //   isQuestion  question cards get the memory below; approval
+  //               cards do not need it.
+  //   memoryCount / memoryUntil
+  //               a question that dropped out of detection
+  //               without being answered (the virtualised stream
+  //               unmounts it while an approval comes and goes)
+  //               is remembered for a while, so the same card
+  //               remounting stays quiet instead of toasting as
+  //               a new question right after approving. An
+  //               answered card still in the stream clears the
+  //               entry, so asking the identical question again
+  //               rings as before.
+  const dialogState = new Map();
   const QUESTION_MEMORY_MS = 10 * 60 * 1000;
-  const questionKeys = new Set();
-  // The unread baseline is not trusted until the page has had a
-  // moment to render: right after a reload the chat list (and its
-  // unread dots) may not be drawn yet, so the first sweep reads
-  // zero and the dots arriving a beat later look like a fresh
-  // increase in another chat (observed 2026-12-12: reload
-  // toasted). For a short settle window after the first sweep the
-  // baseline simply follows the count; a genuine increase after
-  // the window rings as before.
-  const UNREAD_SETTLE_MS = 6000;
-  let unreadSettleUntil = null;
+  const promptActive = () => {
+    for (const entry of dialogState.values())
+      if (entry.attention > 0) return true;
+    return false;
+  };
 
   function fingerprint(el) {
     // The detected element can be just the button row, whose text
@@ -1286,42 +1297,56 @@
     }
 
     // Approval / input prompts: modal dialogs and inline cards.
-    // Question cards ring only when they newly appear: cards
-    // already in the stream at load (answered ones stay visible)
-    // set the baseline silently, like the unread count. Answered
-    // cards are not detected at all, so once a question is
-    // answered its key is dropped and an identical later question
-    // rings again.
+    // A card rings only when its count grows past what is already
+    // recorded, and never during the load settle window.
     const approvals = detectApprovals();
     const questions = detectQuestions(approvals);
+    const dialogTotal = approvals.length + questions.length;
+    if (loadSettleUntil === null) {
+      loadSettleUntil = now + LOAD_SETTLE_MS;
+      loadSettleCap = now + LOAD_SETTLE_CAP_MS;
+    } else if (now < loadSettleUntil && dialogTotal > lastDialogTotal) {
+      // History still rendering in stages: give it a little
+      // longer, but never past the cap.
+      loadSettleUntil = Math.min(
+        loadSettleCap,
+        Math.max(loadSettleUntil, now + LOAD_SETTLE_EXTEND_MS),
+      );
+    }
+    lastDialogTotal = dialogTotal;
+    const settling = now < loadSettleUntil;
+
     const currentCounts = new Map();
     const noteCard = (el, kind) => {
       const key = fingerprint(el);
-      if (kind === "question") questionKeys.add(key);
+      let entry = dialogState.get(key);
+      if (!entry) {
+        entry = {
+          count: 0,
+          attention: 0,
+          isQuestion: kind === "question",
+          memoryCount: 0,
+          memoryUntil: 0,
+        };
+        dialogState.set(key, entry);
+      }
       const occurrence = currentCounts.get(key) || 0;
       currentCounts.set(key, occurrence + 1);
-      let alreadySeen = seenDialogs.get(key) || 0;
-      if (kind === "question") {
-        const remembered = questionMemory.get(key);
-        if (remembered && remembered.until > now)
-          alreadySeen = Math.max(alreadySeen, remembered.count);
-      }
+      const alreadySeen = Math.max(
+        entry.count,
+        entry.memoryUntil > now ? entry.memoryCount : 0,
+      );
       if (occurrence < alreadySeen) {
-        // Already counted (or remembered from before it dropped
-        // out of detection): adopt a remembered card as seen so
-        // it stays quiet for as long as it remains on screen.
-        if (!seenDialogs.has(key)) seenDialogs.set(key, occurrence + 1);
+        // Already counted, or remembered from before it dropped
+        // out of detection: adopt it as seen so it stays quiet
+        // for as long as it remains on screen.
+        entry.count = Math.max(entry.count, occurrence + 1);
         return;
       }
-      seenDialogs.set(key, occurrence + 1);
-      // A card that newly appears after the first sweep holds the
-      // attention dot until it is answered or gone; cards already
-      // present at load never do (see attentionCards above).
-      if (firstSweepDone) {
-        attentionCards.set(key, (attentionCards.get(key) || 0) + 1);
-      }
+      entry.count = occurrence + 1;
+      if (settling) return;
+      entry.attention += 1;
       if (!settings.events.approval) return;
-      if (kind === "question" && !firstSweepDone) return;
       notify(
         kind,
         kind === "question" ? t.questionTitle : t.approvalTitle,
@@ -1331,63 +1356,49 @@
     };
     approvals.forEach((el) => noteCard(el, "approval"));
     questions.forEach((el) => noteCard(el, "question"));
-    firstSweepDone = true;
+
     // Answered question cards still in the stream, by fingerprint:
     // their disappearance from detection means "answered", not
     // "virtualised away", so no memory is kept for them.
     const answeredKeys = new Set(
       findQuestionCards(true).map((el) => fingerprint(el)),
     );
-    for (const key of [...seenDialogs.keys()]) {
+    for (const [key, entry] of [...dialogState]) {
       const current = currentCounts.get(key) || 0;
       if (current === 0) {
-        const seenCount = seenDialogs.get(key);
-        seenDialogs.delete(key);
         // Answered (or replaced by a new prompt, which rings and
         // schedules on its own): this dialog's re-rings are done.
         cancelReRings(key);
-        if (questionKeys.has(key)) {
-          questionKeys.delete(key);
-          if (answeredKeys.has(key)) questionMemory.delete(key);
-          else
-            questionMemory.set(key, {
-              count: seenCount,
-              until: now + QUESTION_MEMORY_MS,
-            });
+        if (entry.isQuestion && entry.count > 0 && !answeredKeys.has(key)) {
+          entry.memoryCount = entry.count;
+          entry.memoryUntil = now + QUESTION_MEMORY_MS;
+          entry.count = 0;
+          entry.attention = 0;
+        } else {
+          dialogState.delete(key);
         }
-      } else if (current < seenDialogs.get(key)) {
-        if (questionKeys.has(key) && !answeredKeys.has(key))
-          questionMemory.set(key, {
-            count: seenDialogs.get(key),
-            until: now + QUESTION_MEMORY_MS,
-          });
-        seenDialogs.set(key, current);
+      } else if (current < entry.count) {
+        if (entry.isQuestion && !answeredKeys.has(key)) {
+          entry.memoryCount = entry.count;
+          entry.memoryUntil = now + QUESTION_MEMORY_MS;
+        }
+        entry.count = current;
+        entry.attention = Math.min(entry.attention, current);
       }
+      if (entry.count === 0 && entry.memoryUntil <= now)
+        dialogState.delete(key);
     }
-    for (const [key, remembered] of [...questionMemory]) {
-      if (remembered.until <= now) questionMemory.delete(key);
-    }
-    // Attention follows the newly arrived cards still present:
-    // answering one (it stops being detected) drops its share.
-    for (const key of [...attentionCards.keys()]) {
-      const current = currentCounts.get(key) || 0;
-      if (current === 0) attentionCards.delete(key);
-      else if (current < attentionCards.get(key))
-        attentionCards.set(key, current);
-    }
-    setAttention(attentionCards.size > 0);
+    setAttention(promptActive());
 
-    // Background chat unread activity. The first sweep only sets a
-    // baseline, and for a short settle window after it the baseline
-    // follows the count while the page finishes rendering (see
-    // UNREAD_SETTLE_MS above), so unread that was already there
-    // before a reload does not toast as a fresh increase.
-    // While this page itself needs attention (an approval or question
-    // card is up), a badge increase is that same prompt surfacing in
-    // the sidebar, not another chat: update the baseline silently so
-    // it does not ring as "activity in a background chat" (observed
-    // 2026-12-12: approving in the open side chat toasted as another
-    // chat). The approval/question ring itself is unaffected.
+    // Background chat unread activity. During the load settle
+    // window the baseline simply follows the count (see above).
+    // While a prompt that rang on this page is still up, a badge
+    // increase is that same prompt surfacing in the sidebar, not
+    // another chat: update the baseline silently so it does not
+    // ring as "activity in a background chat" (observed
+    // 2026-12-12: approving in the open side chat toasted as
+    // another chat). A leftover card absorbed into the baseline
+    // does not suppress real background-chat rings.
     //
     // The badge can also grow a beat BEFORE the card is detected, so
     // a background-chat ring waits out a short grace period: if an
@@ -1396,16 +1407,12 @@
     // during the wait fold into the same single ring, and if the
     // unread count falls back to the baseline the ring is dropped.
     // A real background chat still rings, a few seconds later.
-    const attentionActive = approvals.length + questions.length > 0;
     const unread = unreadCount();
-    if (lastUnread === null) {
-      lastUnread = unread;
-      unreadSettleUntil = now + UNREAD_SETTLE_MS;
-    } else if (now < unreadSettleUntil) {
+    if (lastUnread === null || settling) {
       // Still settling after load: follow the count silently.
       cancelPendingSidechat();
       lastUnread = unread;
-    } else if (attentionActive) {
+    } else if (promptActive()) {
       cancelPendingSidechat();
       lastUnread = unread;
     } else if (unread > lastUnread) {
@@ -1418,7 +1425,7 @@
           // Re-check at fire time: a card may have appeared without
           // a sweep in between, and the unread may have been read.
           const nowUnread = unreadCount();
-          if (detectDialogs().length > 0) {
+          if (promptActive()) {
             lastUnread = nowUnread;
             return;
           }
