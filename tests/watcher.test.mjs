@@ -1918,3 +1918,42 @@ test("no pathname change, no navigation settle window", async () => {
     ["approval"],
   );
 });
+
+test("re-ring follows the remaining kind after a fingerprint collision", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  const preamble = "説明".repeat(150);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, preamble + "実行を許可しますか？"),
+      el("div", {}, "", [button("許可する"), button("許可しない")]),
+    ]),
+  );
+  w.tick();
+  const question = el("div", {}, "", [
+    el("div", {}, preamble + "どちらで進めますか？"),
+    el("div", {}, "", [button("案Aで進める"), button("案Bで進める")]),
+  ]);
+  w.body.appendChild(question);
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "question"],
+  );
+  // The question goes away; only the approval card remains under
+  // the shared fingerprint, so the re-ring is an approval again.
+  question.remove();
+  w.tick();
+  const reRings = timers.filter((t) => t.ms === 3 * 60000);
+  reRings[reRings.length - 1].fn();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "question", "approval"],
+  );
+});

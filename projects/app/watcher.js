@@ -1300,13 +1300,22 @@
       entry.timer = window.setTimeout(() => {
         entry.timer = null;
         if (entry.cancelled) return;
-        const stillThere = detectDialogs().some(
+        // A fingerprint collision can leave an approval card and a
+        // question card sharing one entry. If the kind that rang
+        // last is gone but the other kind remains under the same
+        // fingerprint, follow the remaining card's kind instead of
+        // re-ringing as a card that is no longer there.
+        const approvalsNow = detectApprovals();
+        const hasApproval = approvalsNow.some((el) => fingerprint(el) === key);
+        const hasQuestion = detectQuestions(approvalsNow).some(
           (el) => fingerprint(el) === key,
         );
-        if (!stillThere) {
+        if (!hasApproval && !hasQuestion) {
           reRingTimers.delete(key);
           return;
         }
+        if (card.isQuestion && !hasQuestion) card.isQuestion = false;
+        else if (!card.isQuestion && !hasApproval) card.isQuestion = true;
         if (card.isQuestion)
           notify("question", t.questionTitle, t.questionMessage);
         else notify("approval", t.approvalTitle, t.approvalMessage);
