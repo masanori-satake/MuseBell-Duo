@@ -64,7 +64,7 @@ A test button lets you hear and see a sample notification.
 
 ### Notification category tag
 
-With the "Notification category tag" setting on, every OS notification carries a reserved category string at the very end of its body, after a single space: for example, `An approval or confirmation prompt is showing. [musebell:approval]`. The string is the same whatever the display language or wording, so a tool of your own that watches OS notifications (for example, one that posts to a chat service when Muse needs you) can tell the kinds apart reliably. The extension itself still sends nothing anywhere; what your tool does with the tag is up to you.
+With the "Notification category tag" setting on, a reserved string naming the kind is appended to the end of every OS notification body (for example, when an approval or confirmation is needed, `[musebell:approval]`). The string is the same whatever the display language or wording, so notifications can be told apart reliably when you need to identify them. Use it when you want a notification to act as a trigger.
 
 | Kind                       | Reserved string                                           | Meaning                                  |
 | :------------------------- | :-------------------------------------------------------- | :--------------------------------------- |
@@ -167,7 +167,7 @@ Muse のページ右下の呼び鈴ボタンから開きます。設定は次の
 
 #### 通知カテゴリ付与
 
-「通知カテゴリ付与」をONにすると、OS通知の本文の末尾に、半角スペースを1つ置いて予約文字列が付きます。例えば `承認や確認が必要になっています。 [musebell:approval]` の形です。この文字列は表示言語や文言に依らず同じなので、OS通知を見張る自作ツール（例えば、Muse が入力を待っているときにチャットサービスへ投稿するもの）で、通知の種類を確実に見分けられます。拡張自体はどこにも送信しません。文字列を受けて何をするかは、利用者側の自由です。
+「通知カテゴリ付与」をONにすると、OS通知の本文の末尾に、種類を表す予約文字列が付きます（例：承認や確認が必要な場合は、`[musebell:approval]`）。この文字列は表示言語や文言に依らず同じなので、OS通知を識別したい場合に確実に見分けられます。通知をトリガーにしたい場合にご活用ください。
 
 | 種類                   | 予約文字列                                                | 意味                                   |
 | :--------------------- | :-------------------------------------------------------- | :------------------------------------- |
