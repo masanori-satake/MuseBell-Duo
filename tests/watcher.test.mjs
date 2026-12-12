@@ -1831,3 +1831,33 @@ test("a question sharing an approval card's fingerprint re-rings as a question",
   assert.equal(w.notifyMessages().length, 3);
   assert.equal(w.notifyMessages()[2].kind, "question");
 });
+
+test("losing one of two identical questions keeps the re-ring allowance", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 2 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  const first = questionCard();
+  w.body.appendChild(first);
+  w.tick();
+  w.body.appendChild(questionCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 2);
+  // One card drops out of detection; the other still waits, so both
+  // re-rings remain owed.
+  first.remove();
+  w.tick();
+  const reRings = () => timers.filter((t) => t.ms === 3 * 60000);
+  reRings()[reRings().length - 1].fn();
+  assert.equal(w.notifyMessages().length, 3);
+  reRings()[reRings().length - 1].fn();
+  assert.equal(w.notifyMessages().length, 4);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question", "question", "question", "question"],
+  );
+});

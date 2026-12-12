@@ -1430,7 +1430,9 @@
         if (entry.isQuestion && !answeredKeys.has(key)) {
           entry.memoryCount = entry.count;
           entry.memoryUntil = now + QUESTION_MEMORY_MS;
-          entry.reRingLeft = null;
+          // Cards of this wording still remain, so the re-ring
+          // allowance stays owed to them; only a full disappearance
+          // (above) resets it.
         }
         entry.count = current;
         entry.attention = Math.min(entry.attention, current);
