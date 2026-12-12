@@ -105,3 +105,15 @@ test("volume slider and away boost are wired, bell is 呼び鈴", () => {
   }
   assert.ok(!source.includes("ベル"), "no ベル in panel.js");
 });
+
+test("notification category tag toggle is wired, default off", () => {
+  for (const s of [
+    "通知カテゴリ付与",
+    "Notification category tag",
+    "evCategory",
+    "categoryTag",
+    "s.categoryTag === true",
+  ]) {
+    assert.ok(source.includes(s), `panel.js includes ${s}`);
+  }
+});

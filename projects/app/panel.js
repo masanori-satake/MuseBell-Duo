@@ -31,6 +31,9 @@
       awayBoost: "離席中は音量を上げる",
       awayBoostNote:
         "タブが見えていない、またはウィンドウが非アクティブのとき、呼び鈴を少し大きく鳴らします。ウィスパーモード中はそちらが優先されます。",
+      categoryTag: "通知カテゴリ付与",
+      categoryTagNote:
+        "通知本文の末尾に [musebell:approval] のようなカテゴリ文字列を付けます。表示言語に依らないので、OS通知を見張る自作ツールで種類を見分けるのに使えます。",
       sendKey: "送信キー",
       skOff: "Enter（通常）",
       skCtrl: "Ctrl+Enter",
@@ -67,6 +70,9 @@
       awayBoost: "Ring louder while away",
       awayBoostNote:
         "When the tab is hidden or the window is inactive, the bell rings a little louder. Whisper mode takes precedence.",
+      categoryTag: "Notification category tag",
+      categoryTagNote:
+        "Appends a category string such as [musebell:approval] to the end of the notification body. It does not depend on the display language, so a tool of your own watching OS notifications can tell kinds apart.",
       sendKey: "Send key",
       skOff: "Enter (default)",
       skCtrl: "Ctrl+Enter",
@@ -372,6 +378,13 @@
   awayNote.textContent = L.awayBoostNote;
   body.appendChild(awayNote);
 
+  const evCategory = checkboxRow("categoryTag", L.categoryTag);
+  body.appendChild(evCategory.row);
+  const categoryNote = document.createElement("div");
+  categoryNote.className = "awayNote";
+  categoryNote.textContent = L.categoryTagNote;
+  body.appendChild(categoryNote);
+
   const skSub = document.createElement("div");
   skSub.className = "sub";
   skSub.textContent = L.sendKey;
@@ -636,6 +649,7 @@
     volInput.value = String(Number.isFinite(s.volume) ? s.volume : 100);
     volVal.textContent = `${volInput.value}%`;
     evAway.input.checked = s.awayBoost !== false;
+    evCategory.input.checked = s.categoryTag === true;
     skSelect.value = ["off", "ctrl", "alt", "meta"].includes(s.enterGuard)
       ? s.enterGuard
       : "off";
@@ -681,6 +695,7 @@
       reRingCount: Number(rrcSelect.value) || 1,
       volume: Number(volInput.value),
       awayBoost: evAway.input.checked,
+      categoryTag: evCategory.input.checked,
       enterGuard: skSelect.value,
       seasonPreview: snSelect.value,
       whisper: {
@@ -717,6 +732,7 @@
     rrcSelect,
     volInput,
     evAway.input,
+    evCategory.input,
     skSelect,
     snSelect,
     wpSwitch,

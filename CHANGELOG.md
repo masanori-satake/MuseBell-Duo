@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.9] - 2026-12-13
+
+### English
+
+- New setting "Notification category tag" (off by default). When on, a reserved category string that does not depend on the display language or wording — `[musebell:approval]`, `[musebell:question]`, `[musebell:completion]`, `[musebell:sidechat]`, `[musebell:test]`, with `:again` appended for a re-ring — is added to the end of the notification body. A tool of your own that watches OS notifications can use it to tell the kinds apart and act on them (for example, posting to a chat service); the extension itself still sends nothing anywhere. The format and the reserved strings are documented in the README, and any future kinds will follow the same shape.
+
+### 日本語
+
+- 設定「通知カテゴリ付与」を追加しました（既定OFF）。ONにすると、表示言語や文言に依らない予約文字列（`[musebell:approval]`、`[musebell:question]`、`[musebell:completion]`、`[musebell:sidechat]`、`[musebell:test]`。再鳴動では末尾に `:again`）が通知本文の末尾に付きます。OS通知を見張る自作ツールで種類を見分けて処理を分けるためのもので（例えばチャットサービスへの投稿）、拡張自体はどこにも送信しません。フォーマットと予約文字列の一覧は README に表形式で記載し、将来種類が増える場合も同じ形で追加します。
+
 ## [1.3.8] - 2026-12-12
 
 ### English

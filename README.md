@@ -1,6 +1,6 @@
 # MuseBell-Duo
 
-[![version](https://img.shields.io/badge/version-1.3.8-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-1.3.9-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 
@@ -46,20 +46,36 @@ The Muse app usually runs as an installed PWA window, which has no browser toolb
 
 Open the floating bell button at the bottom-right of the Muse page. The settings are as follows:
 
-| Setting                | What it does                                                                                                                                                                                                                                      |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Events                 | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                                                                                  |
-| Threshold              | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                                                                                          |
-| Delivery               | Sound only, message (OS notification) only, or both                                                                                                                                                                                               |
-| Rings                  | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                                                                                      |
-| Volume                 | Ring volume (0–100); 100 is the original loudness                                                                                                                                                                                                 |
-| Ring louder while away | While the tab is hidden or the window is inactive, the ring is a little louder (capped) so the call carries. Whisper mode takes precedence                                                                                                        |
-| Re-ring if unanswered  | If an approval prompt is still waiting after 3, 5 or 10 minutes (or off), ring again, up to the chosen number of re-rings. Answering cancels it at once                                                                                           |
-| Send key               | Enter (default), Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win). With a combo chosen, plain Enter inserts a newline (for IME users)                                                                                                               |
-| Call bell display      | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                                                                              |
-| Whisper mode           | A switch quiets the ring anytime (handy for a nap or a meeting); two named schedules — Bedtime and Focus, each with its own weekdays — can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
+| Setting                   | What it does                                                                                                                                                                                                                                      |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Events                    | Which moments ring: approval/input, the end of a long wait, posts in other chats                                                                                                                                                                  |
+| Threshold                 | How long Muse must be busy before a completion rings, in minutes (1–120)                                                                                                                                                                          |
+| Delivery                  | Sound only, message (OS notification) only, or both                                                                                                                                                                                               |
+| Rings                     | How many times the sound rings: once, twice or 3 times (the notification is sent once; repeats stop as soon as you are back)                                                                                                                      |
+| Volume                    | Ring volume (0–100); 100 is the original loudness                                                                                                                                                                                                 |
+| Ring louder while away    | While the tab is hidden or the window is inactive, the ring is a little louder (capped) so the call carries. Whisper mode takes precedence                                                                                                        |
+| Re-ring if unanswered     | If an approval prompt is still waiting after 3, 5 or 10 minutes (or off), ring again, up to the chosen number of re-rings. Answering cancels it at once                                                                                           |
+| Send key                  | Enter (default), Ctrl+Enter, Alt+Enter, or Meta+Enter (Cmd/Win). With a combo chosen, plain Enter inserts a newline (for IME users)                                                                                                               |
+| Call bell display         | Follow the seasons, or pick a season to dress the button and ring its melody anytime                                                                                                                                                              |
+| Whisper mode              | A switch quiets the ring anytime (handy for a nap or a meeting); two named schedules — Bedtime and Focus, each with its own weekdays — can also turn it on and off for you. While on, the ring is softer and the edge of the screen glows instead |
+| Notification category tag | Off by default. When on, a category string that does not depend on the display language is appended to the end of the notification body (see below)                                                                                               |
 
 A test button lets you hear and see a sample notification.
+
+#### Notification category tag
+
+With the "Notification category tag" setting on, every OS notification carries a reserved category string at the very end of its body, after a single space: for example, `An approval or confirmation prompt is showing. [musebell:approval]`. The string is the same whatever the display language or wording, so a tool of your own that watches OS notifications (for example, one that posts to a chat service when Muse needs you) can tell the kinds apart reliably. The extension itself still sends nothing anywhere; what your tool does with the tag is up to you.
+
+| Kind                       | Reserved string                                           | Meaning                                  |
+| :------------------------- | :-------------------------------------------------------- | :--------------------------------------- |
+| Approval / input needed    | `[musebell:approval]`                                     | An approval or input prompt appeared     |
+| Question                   | `[musebell:question]`                                     | A question card is waiting for an option |
+| Long wait finished         | `[musebell:completion]`                                   | A reply past the threshold completed     |
+| Background chat activity   | `[musebell:sidechat]`                                     | A post arrived in another chat           |
+| Test notification          | `[musebell:test]`                                         | The settings panel's test button         |
+| Re-ring (still unanswered) | `[musebell:approval:again]` / `[musebell:question:again]` | The same prompt is still waiting         |
+
+If new kinds are ever added, they will follow the same shape.
 
 <a id="installation"></a>
 
@@ -145,8 +161,24 @@ Muse のページ右下の呼び鈴ボタンから開きます。設定は次の
 | 送信キー             | Enter（通常）／Ctrl+Enter／Alt+Enter／Meta+Enter（⌘/Win）。組み合わせを選ぶと Enter は改行になります（日本語入力向け）                                                                        |
 | 呼び鈴の表示         | 季節のおまかせ（自動）、または季節を選んでいつでも衣装とメロディを試せます                                                                                                                    |
 | ウィスパーモード     | スイッチひとつでいつでも音を抑えられます（昼寝や会議に）。「おやすみ」「集中」の2つの時間帯（曜日指定つき）で自動の ON/OFF もできます。有効な間は音が抑えめになり、代わりに画面の縁が光ります |
+| 通知カテゴリ付与     | 既定はOFF。ONにすると、表示言語に依らないカテゴリ文字列を通知本文の末尾に付けます（下記）                                                                                                     |
 
 テストボタンで、音と通知の見本を確認できます。
+
+#### 通知カテゴリ付与
+
+「通知カテゴリ付与」をONにすると、OS通知の本文の末尾に、半角スペースを1つ置いて予約文字列が付きます。例えば `承認や確認が必要になっています。 [musebell:approval]` の形です。この文字列は表示言語や文言に依らず同じなので、OS通知を見張る自作ツール（例えば、Muse が入力を待っているときにチャットサービスへ投稿するもの）で、通知の種類を確実に見分けられます。拡張自体はどこにも送信しません。文字列を受けて何をするかは、利用者側の自由です。
+
+| 種類                   | 予約文字列                                                | 意味                                   |
+| :--------------------- | :-------------------------------------------------------- | :------------------------------------- |
+| 承認・入力が必要       | `[musebell:approval]`                                     | 承認や入力の表示が出た                 |
+| 質問                   | `[musebell:question]`                                     | 質問カードが選択肢への回答を待っている |
+| 長い待機の完了         | `[musebell:completion]`                                   | 閾値以上の待機が終わった               |
+| 別のチャットの動き     | `[musebell:sidechat]`                                     | 別のチャットに投稿が届いた             |
+| テスト通知             | `[musebell:test]`                                         | 設定パネルのテストボタン               |
+| 再鳴動（未回答のまま） | `[musebell:approval:again]` / `[musebell:question:again]` | 同じ表示がまだ待っている               |
+
+将来種類が増える場合も、同じ形で追加します。
 
 <a id="ja-installation"></a>
 
