@@ -85,7 +85,10 @@
 
   function mergeWhisperSlot(raw, def) {
     if (!raw || typeof raw !== "object") return { ...def, days: [...def.days] };
-    const ok = (v) => (/^\d{2}:\d{2}$/.test(v || "") ? v : null);
+    const ok = (v) => {
+      const m = /^(\d{2}):(\d{2})$/.exec(v || "");
+      return m && Number(m[1]) <= 23 && Number(m[2]) <= 59 ? v : null;
+    };
     const days = Array.isArray(raw.days)
       ? [
           ...new Set(
@@ -193,13 +196,24 @@
   function mergeSettings(raw) {
     if (!raw || typeof raw !== "object")
       return structuredClone(DEFAULT_SETTINGS);
+    const rawEvents =
+      raw.events && typeof raw.events === "object" ? raw.events : {};
+    const eventOn = (name) =>
+      typeof rawEvents[name] === "boolean"
+        ? rawEvents[name]
+        : DEFAULT_SETTINGS.events[name];
     return {
-      events: { ...DEFAULT_SETTINGS.events, ...(raw.events || {}) },
-      // Capped at 120: a stray extra digit (30000) must not be able
-      // to disable completion alerts silently.
+      events: {
+        approval: eventOn("approval"),
+        completion: eventOn("completion"),
+        sidechat: eventOn("sidechat"),
+      },
+      // Whole minutes, 1-120: a stray extra digit (30000) must not
+      // be able to disable completion alerts silently, and a stray
+      // fraction must not make every reply "long".
       thresholdMinutes:
         Number.isFinite(raw.thresholdMinutes) && raw.thresholdMinutes > 0
-          ? Math.min(120, raw.thresholdMinutes)
+          ? Math.min(120, Math.max(1, Math.round(raw.thresholdMinutes)))
           : DEFAULT_SETTINGS.thresholdMinutes,
       delivery: ["sound", "toast", "both"].includes(raw.delivery)
         ? raw.delivery
@@ -546,8 +560,15 @@
 
   // ---- Notify ----
   function notify(kind, title, message) {
-    if (settings.delivery === "sound" || settings.delivery === "both")
-      ring(kind);
+    // Sound and toast are independent: an audio failure (a broken
+    // AudioContext, a bad season melody) must not swallow the toast.
+    if (settings.delivery === "sound" || settings.delivery === "both") {
+      try {
+        ring(kind);
+      } catch {
+        // The toast below still goes out.
+      }
+    }
     if (settings.delivery === "toast" || settings.delivery === "both") {
       safeSend({ type: "musebell-notify", kind, title, message });
     }
@@ -1125,12 +1146,26 @@
   // busy stream cannot postpone real prompts for long. A genuine
   // prompt or unread arriving inside the window is absorbed
   // into the baseline; that is the accepted trade-off.
-  const LOAD_SETTLE_MS = 6000;
-  const LOAD_SETTLE_EXTEND_MS = 3000;
-  const LOAD_SETTLE_CAP_MS = 20000;
-  let loadSettleUntil = null;
-  let loadSettleCap = null;
+  //
+  // The same window is re-armed on in-page navigation (chat to
+  // chat, feed/space to chat): the destination's history renders
+  // its leftover unanswered cards in stages just like a reload
+  // does, and without this they ring as brand-new prompts
+  // (observed 2026-12-12: opening a side chat toasted its leftover
+  // approval card; a shorter navigation window still let a stage
+  // arriving after it ring). One window, one mechanism, one set
+  // of constants — load and navigation differ only in what arms
+  // it. The cap is re-armed with the window so extension cannot
+  // shrink it.
+  const SETTLE_MS = 6000;
+  const SETTLE_EXTEND_MS = 3000;
+  const SETTLE_CAP_MS = 20000;
+  let settleUntil = null;
+  let settleCap = null;
   let lastDialogTotal = 0;
+  // Pathname only: a query/hash change inside the same chat must
+  // not open a settle window and swallow a real prompt.
+  let lastPathname = null;
 
   // Card state, one entry per fingerprint:
   //   count       identical cards currently seen. Counting (not
@@ -1140,8 +1175,21 @@
   //   attention   how many of those arrived after the settle
   //               window and rang. The attention dot follows
   //               these only, so a leftover card holds no dot.
-  //   isQuestion  question cards get the memory below; approval
-  //               cards do not need it.
+  //   suppress    how many arrived after the settle window,
+  //               rang or not. While one is up, a badge increase
+  //               is that prompt surfacing in the sidebar, so
+  //               background-chat rings are suppressed — even
+  //               with approval alerts off, when the card itself
+  //               holds no dot (real-machine, 2026-12-12: the
+  //               card's own badge toasted as another chat).
+  //               A leftover absorbed during the settle window
+  //               never suppresses.
+  //   isQuestion  question cards get the memory below, and their
+  //               re-rings ring as questions, not approvals.
+  //   reRingLeft  re-rings still owed for this card, or null until
+  //               first scheduled. Kept here so rescheduling (a
+  //               settings change, an identical second card) does
+  //               not refill the count.
   //   memoryCount / memoryUntil
   //               a question that dropped out of detection
   //               without being answered (the virtualised stream
@@ -1154,9 +1202,17 @@
   //               rings as before.
   const dialogState = new Map();
   const QUESTION_MEMORY_MS = 10 * 60 * 1000;
-  const promptActive = () => {
+  // Two readings of the same card state: the dot follows cards
+  // that rang (attention); unread suppression follows cards that
+  // arrived after the settle window (suppress), rang or not.
+  const attentionActive = () => {
     for (const entry of dialogState.values())
       if (entry.attention > 0) return true;
+    return false;
+  };
+  const promptActive = () => {
+    for (const entry of dialogState.values())
+      if (entry.suppress > 0) return true;
     return false;
   };
 
@@ -1219,9 +1275,10 @@
     return [...approvals, ...detectQuestions(approvals)];
   }
 
-  // Re-ring while unanswered: if an approval prompt is still waiting
-  // after the chosen interval, ring again (up to the chosen count),
-  // so one missed ring while away is not the end of it. The schedule
+  // Re-ring while unanswered: if an approval or question prompt is
+  // still waiting after the chosen interval, ring again (up to the
+  // chosen count, in the same kind it first rang as), so one missed
+  // ring while away is not the end of it. The schedule
   // belongs to the specific dialog: it is cancelled when that dialog
   // disappears (approved/denied) or is replaced by another, and at
   // fire time detection runs again and only the same dialog still
@@ -1243,23 +1300,43 @@
     if (!settings.events.approval || settings.reRing === "off") return;
     const intervalMs = Number(settings.reRing) * 60000;
     if (!Number.isFinite(intervalMs) || intervalMs <= 0) return;
+    const card = dialogState.get(key);
+    if (!card) return;
+    // The remaining count lives on the card, so rescheduling under
+    // new terms (or for an identical second card) carries it over
+    // instead of refilling it; lowering the cap trims it.
+    card.reRingLeft = Math.min(
+      card.reRingLeft ?? settings.reRingCount,
+      settings.reRingCount,
+    );
+    if (card.reRingLeft <= 0) return;
     const entry = { timer: null, cancelled: false };
     reRingTimers.set(key, entry);
-    let left = settings.reRingCount;
     const step = () => {
       entry.timer = window.setTimeout(() => {
         entry.timer = null;
         if (entry.cancelled) return;
-        const stillThere = detectDialogs().some(
+        // A fingerprint collision can leave an approval card and a
+        // question card sharing one entry. If the kind that rang
+        // last is gone but the other kind remains under the same
+        // fingerprint, follow the remaining card's kind instead of
+        // re-ringing as a card that is no longer there.
+        const approvalsNow = detectApprovals();
+        const hasApproval = approvalsNow.some((el) => fingerprint(el) === key);
+        const hasQuestion = detectQuestions(approvalsNow).some(
           (el) => fingerprint(el) === key,
         );
-        if (!stillThere) {
+        if (!hasApproval && !hasQuestion) {
           reRingTimers.delete(key);
           return;
         }
-        notify("approval", t.approvalTitle, t.approvalMessage);
-        left -= 1;
-        if (left > 0 && !entry.cancelled) step();
+        if (card.isQuestion && !hasQuestion) card.isQuestion = false;
+        else if (!card.isQuestion && !hasApproval) card.isQuestion = true;
+        if (card.isQuestion)
+          notify("question", t.questionTitle, t.questionMessage);
+        else notify("approval", t.approvalTitle, t.approvalMessage);
+        card.reRingLeft -= 1;
+        if (card.reRingLeft > 0 && !entry.cancelled) step();
         else reRingTimers.delete(key);
       }, intervalMs);
       // In the browser this is a number; under Node tests it is a
@@ -1270,7 +1347,7 @@
     step();
   }
 
-  function sweep() {
+  function sweepOnce() {
     refreshSeason();
     refreshWhisper();
     // Completion: busy -> idle after at least the threshold.
@@ -1302,19 +1379,38 @@
     const approvals = detectApprovals();
     const questions = detectQuestions(approvals);
     const dialogTotal = approvals.length + questions.length;
-    if (loadSettleUntil === null) {
-      loadSettleUntil = now + LOAD_SETTLE_MS;
-      loadSettleCap = now + LOAD_SETTLE_CAP_MS;
-    } else if (now < loadSettleUntil && dialogTotal > lastDialogTotal) {
+    // In-page navigation: re-arm the settle window (see above).
+    // Checked every sweep against the previous pathname, so no
+    // extra listeners are needed; the 2s interval bounds how late
+    // the window can start, and the mutation observer usually
+    // sweeps far sooner.
+    const pathname =
+      window.location && typeof window.location.pathname === "string"
+        ? window.location.pathname
+        : null;
+    if (
+      pathname !== null &&
+      lastPathname !== null &&
+      pathname !== lastPathname &&
+      settleUntil !== null
+    ) {
+      settleUntil = Math.max(settleUntil, now + SETTLE_MS);
+      settleCap = Math.max(settleCap, now + SETTLE_CAP_MS);
+    }
+    if (pathname !== null) lastPathname = pathname;
+    if (settleUntil === null) {
+      settleUntil = now + SETTLE_MS;
+      settleCap = now + SETTLE_CAP_MS;
+    } else if (now < settleUntil && dialogTotal > lastDialogTotal) {
       // History still rendering in stages: give it a little
       // longer, but never past the cap.
-      loadSettleUntil = Math.min(
-        loadSettleCap,
-        Math.max(loadSettleUntil, now + LOAD_SETTLE_EXTEND_MS),
+      settleUntil = Math.min(
+        settleCap,
+        Math.max(settleUntil, now + SETTLE_EXTEND_MS),
       );
     }
     lastDialogTotal = dialogTotal;
-    const settling = now < loadSettleUntil;
+    const settling = now < settleUntil;
 
     const currentCounts = new Map();
     const noteCard = (el, kind) => {
@@ -1324,7 +1420,9 @@
         entry = {
           count: 0,
           attention: 0,
+          suppress: 0,
           isQuestion: kind === "question",
+          reRingLeft: null,
           memoryCount: 0,
           memoryUntil: 0,
         };
@@ -1344,9 +1442,23 @@
         return;
       }
       entry.count = occurrence + 1;
+      // A card absorbed during the settle window is a leftover:
+      // no dot, and it must not suppress background-chat rings.
       if (settling) return;
-      entry.attention += 1;
+      // Past the settle window the card is live, so its own badge
+      // increase must not ring as another chat — even when
+      // approval alerts are off and it holds no dot.
+      entry.suppress += 1;
       if (!settings.events.approval) return;
+      entry.attention += 1;
+      // The fingerprint keeps only the first 200 characters, so a
+      // long shared preamble can make an approval card and a
+      // question card share one entry. The re-ring follows the
+      // kind that rang last, so refresh it here rather than
+      // trusting the kind the entry was created with
+      // (real-machine, 2026-12-12: a question re-rang as an
+      // approval).
+      entry.isQuestion = kind === "question";
       notify(
         kind,
         kind === "question" ? t.questionTitle : t.approvalTitle,
@@ -1372,8 +1484,10 @@
         if (entry.isQuestion && entry.count > 0 && !answeredKeys.has(key)) {
           entry.memoryCount = entry.count;
           entry.memoryUntil = now + QUESTION_MEMORY_MS;
+          entry.reRingLeft = null;
           entry.count = 0;
           entry.attention = 0;
+          entry.suppress = 0;
         } else {
           dialogState.delete(key);
         }
@@ -1381,18 +1495,22 @@
         if (entry.isQuestion && !answeredKeys.has(key)) {
           entry.memoryCount = entry.count;
           entry.memoryUntil = now + QUESTION_MEMORY_MS;
+          // Cards of this wording still remain, so the re-ring
+          // allowance stays owed to them; only a full disappearance
+          // (above) resets it.
         }
         entry.count = current;
         entry.attention = Math.min(entry.attention, current);
+        entry.suppress = Math.min(entry.suppress, current);
       }
       if (entry.count === 0 && entry.memoryUntil <= now)
         dialogState.delete(key);
     }
-    setAttention(promptActive());
+    setAttention(attentionActive());
 
     // Background chat unread activity. During the load settle
     // window the baseline simply follows the count (see above).
-    // While a prompt that rang on this page is still up, a badge
+    // While a prompt that arrived on this page is still up, a badge
     // increase is that same prompt surfacing in the sidebar, not
     // another chat: update the baseline silently so it does not
     // ring as "activity in a background chat" (observed
@@ -1448,6 +1566,16 @@
     }
   }
 
+  // One bad sweep (an unexpected DOM shape) must not kill the
+  // watcher: swallow it and let the next sweep try again.
+  function sweep() {
+    try {
+      sweepOnce();
+    } catch {
+      // Stay quiet; the interval below keeps watching.
+    }
+  }
+
   let sweepTimer = null;
   function scheduleSweep() {
     if (sweepTimer !== null) return;
@@ -1458,7 +1586,8 @@
   }
 
   settingsReady.then(() => {
-    sweep();
+    // Install the observer and interval before the first sweep, so
+    // even a throwing first sweep cannot leave the bell unwatched.
     const observer = new MutationObserver(scheduleSweep);
     observer.observe(document.documentElement, {
       childList: true,
@@ -1467,5 +1596,6 @@
       attributeFilter: ["aria-busy", "aria-label", "class", "role"],
     });
     window.setInterval(sweep, 2000);
+    sweep();
   });
 })();

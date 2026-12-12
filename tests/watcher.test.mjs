@@ -145,7 +145,7 @@ class El extends ElementStub {
   }
 }
 
-function loadWatcher({ settings, timers, audioPeaks } = {}) {
+function loadWatcher({ settings, timers, audioPeaks, audioThrows } = {}) {
   const root = new El("html");
   const body = root.appendChild(new El("body"));
   const messages = [];
@@ -158,6 +158,7 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
     addEventListener: () => {},
   };
   const windowStub = {
+    location: { pathname: "/thread/aaa" },
     addEventListener: () => {},
     dispatchEvent: (e) => {
       events.push(e);
@@ -178,6 +179,13 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
       return 1;
     },
   };
+  if (audioThrows) {
+    windowStub.AudioContext = class {
+      constructor() {
+        throw new Error("audio unavailable");
+      }
+    };
+  }
   if (audioPeaks) {
     windowStub.AudioContext = class {
       constructor() {
@@ -288,6 +296,10 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
     tickSmall: () => {
       fakeNow += 2000;
       if (intervalCallback) intervalCallback();
+    },
+    // In-page navigation: the next sweep sees a new pathname.
+    navigate: (pathname) => {
+      windowStub.location.pathname = pathname;
     },
     fireStorageChange: (next) =>
       storageListener &&
@@ -407,13 +419,14 @@ test("an English 'Not now' / 'Allow' pair rings", async () => {
 });
 
 test("completion rings after a busy period past the threshold", async () => {
-  const w = loadWatcher({ settings: { thresholdMinutes: 0.001 } });
+  // The threshold is whole minutes (1-120) since 1.3.8, so this
+  // runs a full busy minute on the fake clock (10s per tick).
+  const w = loadWatcher({ settings: { thresholdMinutes: 1 } });
   const spinner = el("div", { class: "animate-spin" });
   w.body.appendChild(spinner);
   await flush();
   await flush();
-  await new Promise((r) => setTimeout(r, 120));
-  w.tick();
+  for (let i = 0; i < 6; i++) w.tick();
   assert.ok(
     w.events.some((e) => e.type === "musebell:armed" && e.detail.active),
   );
@@ -1001,9 +1014,10 @@ test("the wait threshold is capped at 120", async () => {
   const bad = loadWatcher({ settings: { thresholdMinutes: 0 } });
   await flush();
   assert.equal(bad.bell.getSettings().thresholdMinutes, 3);
+  // Fractions round to whole minutes, never below 1 (1.3.8).
   const tiny = loadWatcher({ settings: { thresholdMinutes: 0.5 } });
   await flush();
-  assert.equal(tiny.bell.getSettings().thresholdMinutes, 0.5);
+  assert.equal(tiny.bell.getSettings().thresholdMinutes, 1);
 });
 
 test("re-ring settings merge: defaults, carry-over, invalid values", async () => {
@@ -1625,4 +1639,374 @@ test("volume and awayBoost merge: defaults, clamp, invalid values", async () => 
   await flush();
   assert.equal(bad.bell.getSettings().volume, 100);
   assert.equal(bad.bell.getSettings().awayBoost, true);
+});
+
+// ---- 1.3.8 audit fixes (PR-A) ----
+
+test("a question card re-rings as a question, not an approval", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(questionCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  const reRings = timers.filter((t) => t.ms === 3 * 60000);
+  assert.equal(reRings.length, 1);
+  reRings[0].fn();
+  assert.equal(w.notifyMessages().length, 2);
+  assert.equal(w.notifyMessages()[1].kind, "question");
+  assert.equal(w.notifyMessages()[1].title, "Muse が質問しています");
+});
+
+test("approval alerts off: no dot, card's own badge stays quiet", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { events: { approval: false } },
+    timers,
+  });
+  const badge = el("span", { "aria-label": "1 unread chats" });
+  w.body.appendChild(badge);
+  await flush();
+  await flush();
+  w.advance(10000);
+  const card = approvalCard();
+  w.body.appendChild(card);
+  badge.setAttribute("aria-label", "2 unread chats");
+  w.tick();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+  fireSidechatGrace(timers);
+  // The badge increase is the card itself surfacing in the
+  // sidebar, not another chat (real-machine, 2026-12-12).
+  assert.equal(w.notifyMessages().length, 0);
+  // Once the card is gone, a real background-chat increase rings.
+  card.remove();
+  w.tick();
+  badge.setAttribute("aria-label", "3 unread chats");
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+  assert.equal(w.bell.isAttention(), false);
+});
+
+test("a leftover card from the settle window does not suppress unread", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { events: { approval: false } },
+    timers,
+  });
+  const badge = el("span", { "aria-label": "1 unread chats" });
+  w.body.appendChild(badge);
+  w.body.appendChild(approvalCard());
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.tick();
+  assert.equal(w.bell.isAttention(), false);
+  badge.setAttribute("aria-label", "2 unread chats");
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+});
+
+test("broken stored settings are normalised in mergeSettings", async () => {
+  const env = loadWatcher({
+    settings: {
+      events: { approval: "false", completion: 0, sidechat: null },
+      thresholdMinutes: 2.6,
+      whisper: {
+        bedtime: { enabled: true, start: "99:99", end: "25:70" },
+        focus: { enabled: true, start: "23:59", end: "17:00" },
+      },
+    },
+  });
+  await flush();
+  const s = env.bell.getSettings();
+  // Non-boolean event flags fall back to the defaults, so a stored
+  // "false" string can never read as ON.
+  assert.deepEqual(
+    { ...s.events },
+    { approval: true, completion: true, sidechat: true },
+  );
+  assert.equal(s.thresholdMinutes, 3);
+  assert.equal(s.whisper.bedtime.start, "22:00");
+  assert.equal(s.whisper.bedtime.end, "07:00");
+  assert.equal(s.whisper.focus.start, "23:59");
+  // A real boolean OFF is kept as OFF.
+  const off = loadWatcher({ settings: { events: { approval: false } } });
+  await flush();
+  assert.equal(off.bell.getSettings().events.approval, false);
+  assert.equal(off.bell.getSettings().events.sidechat, true);
+});
+
+test("a throwing first sweep does not kill the watcher", async () => {
+  const w = loadWatcher();
+  const bad = el("div", { class: "animate-spin" });
+  bad.getBoundingClientRect = () => {
+    throw new Error("unexpected DOM shape");
+  };
+  w.body.appendChild(bad);
+  await flush();
+  await flush();
+  // The interval was installed before the first sweep, so once the
+  // offending node is gone the watcher recovers on its own.
+  bad.remove();
+  w.tick(); // first successful sweep; the settle window starts here
+  w.advance(30000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+});
+
+test("a sound failure does not swallow the toast", async () => {
+  const env = loadWatcher({ settings: {}, audioThrows: true });
+  await flush();
+  env.bell.testNotify();
+  assert.equal(env.notifyMessages().length, 1);
+  assert.equal(env.notifyMessages()[0].kind, "test");
+});
+
+test("re-ring count carries over a settings change", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 2 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 1);
+  timers.filter((t) => t.ms === 3 * 60000)[0].fn();
+  assert.equal(w.notifyMessages().length, 2);
+  // Changing the interval reschedules under the new terms, but the
+  // one re-ring already spent stays spent: one more, not two.
+  w.fireStorageChange({ reRing: "5", reRingCount: 2 });
+  const fiveMin = () => timers.filter((t) => t.ms === 5 * 60000);
+  assert.equal(fiveMin().length, 1);
+  fiveMin()[0].fn();
+  assert.equal(w.notifyMessages().length, 3);
+  assert.equal(fiveMin().length, 1);
+});
+
+test("an identical second card does not refill the re-ring count", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.body.appendChild(approvalCard());
+  w.tick();
+  timers.filter((t) => t.ms === 3 * 60000)[0].fn();
+  assert.equal(w.notifyMessages().length, 2);
+  // The identical second card rings for itself, but the re-ring
+  // allowance for this wording is already spent.
+  w.body.appendChild(approvalCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 3);
+  assert.equal(timers.filter((t) => t.ms === 3 * 60000).length, 1);
+});
+
+test("a question sharing an approval card's fingerprint re-rings as a question", async () => {
+  // The fingerprint keeps only the first 200 characters, so a long
+  // shared preamble makes an approval card and a later question card
+  // collide on one entry. The question rings as a question first
+  // time; its re-ring must follow the kind that rang last, not the
+  // kind the entry was created with (real-machine, 2026-12-12).
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  const preamble = "説明".repeat(150);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, preamble + "実行を許可しますか？"),
+      el("div", {}, "", [button("許可する"), button("許可しない")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, preamble + "どちらで進めますか？"),
+      el("div", {}, "", [button("案Aで進める"), button("案Bで進める")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "question"],
+  );
+  const reRings = timers.filter((t) => t.ms === 3 * 60000);
+  reRings[reRings.length - 1].fn();
+  assert.equal(w.notifyMessages().length, 3);
+  assert.equal(w.notifyMessages()[2].kind, "question");
+});
+
+test("losing one of two identical questions keeps the re-ring allowance", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 2 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  const first = questionCard();
+  w.body.appendChild(first);
+  w.tick();
+  w.body.appendChild(questionCard());
+  w.tick();
+  assert.equal(w.notifyMessages().length, 2);
+  // One card drops out of detection; the other still waits, so both
+  // re-rings remain owed.
+  first.remove();
+  w.tick();
+  const reRings = () => timers.filter((t) => t.ms === 3 * 60000);
+  reRings()[reRings().length - 1].fn();
+  assert.equal(w.notifyMessages().length, 3);
+  reRings()[reRings().length - 1].fn();
+  assert.equal(w.notifyMessages().length, 4);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question", "question", "question", "question"],
+  );
+});
+
+test("leftover cards at the navigation destination stay quiet", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(30000); // load settle long over
+  w.tick();
+  // Opening another chat renders its leftover unanswered cards
+  // (approval and question alike, 2026-12-12): the navigation
+  // settle window absorbs them — no ring, no attention dot.
+  w.navigate("/thread/bbb");
+  w.body.appendChild(approvalCard());
+  w.body.appendChild(questionCard());
+  w.tickSmall();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+  // A later stage of the same history rendering stays quiet too.
+  w.body.appendChild(realQuestionCard());
+  w.tickSmall();
+  assert.equal(w.notifyMessages().length, 0);
+  // Once the window has passed, a genuinely new card rings.
+  w.advance(30000);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, "移動後に来た新しい質問ですか？"),
+      el("div", {}, "", [button("案Eで進める"), button("案Fで進める")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  assert.equal(w.bell.isAttention(), true);
+});
+
+test("a leftover stage five seconds after navigation stays quiet", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(30000); // load settle long over
+  w.tick();
+  // The destination history can take over three seconds to render
+  // its first leftover stage (observed 2026-12-12): the navigation
+  // window is the same six seconds as after load, so a stage
+  // arriving five seconds in is still absorbed.
+  w.navigate("/thread/bbb");
+  w.tickSmall(); // sweep two seconds after navigating, no cards yet
+  w.advance(1000);
+  w.body.appendChild(approvalCard());
+  w.tickSmall(); // sweep five seconds after navigating
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+});
+
+test("no pathname change, no navigation settle window", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(30000);
+  w.tick();
+  // Same pathname (a query/hash change inside the chat looks like
+  // this): a new card rings immediately, nothing is absorbed.
+  w.navigate("/thread/aaa");
+  w.body.appendChild(approvalCard());
+  w.tickSmall();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+});
+
+test("re-ring follows the remaining kind after a fingerprint collision", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  const preamble = "説明".repeat(150);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, preamble + "実行を許可しますか？"),
+      el("div", {}, "", [button("許可する"), button("許可しない")]),
+    ]),
+  );
+  w.tick();
+  const question = el("div", {}, "", [
+    el("div", {}, preamble + "どちらで進めますか？"),
+    el("div", {}, "", [button("案Aで進める"), button("案Bで進める")]),
+  ]);
+  w.body.appendChild(question);
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "question"],
+  );
+  // The question goes away; only the approval card remains under
+  // the shared fingerprint, so the re-ring is an approval again.
+  question.remove();
+  w.tick();
+  const reRings = timers.filter((t) => t.ms === 3 * 60000);
+  reRings[reRings.length - 1].fn();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "question", "approval"],
+  );
 });
