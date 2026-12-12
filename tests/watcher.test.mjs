@@ -1902,6 +1902,25 @@ test("leftover cards at the navigation destination stay quiet", async () => {
   assert.equal(w.bell.isAttention(), true);
 });
 
+test("a leftover stage five seconds after navigation stays quiet", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(30000); // load settle long over
+  w.tick();
+  // The destination history can take over three seconds to render
+  // its first leftover stage (observed 2026-12-12): the navigation
+  // window is the same six seconds as after load, so a stage
+  // arriving five seconds in is still absorbed.
+  w.navigate("/thread/bbb");
+  w.tickSmall(); // sweep two seconds after navigating, no cards yet
+  w.advance(1000);
+  w.body.appendChild(approvalCard());
+  w.tickSmall(); // sweep five seconds after navigating
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+});
+
 test("no pathname change, no navigation settle window", async () => {
   const w = loadWatcher();
   await flush();

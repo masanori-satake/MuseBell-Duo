@@ -1147,22 +1147,21 @@
   // prompt or unread arriving inside the window is absorbed
   // into the baseline; that is the accepted trade-off.
   //
-  // The same window is re-armed, shorter, on in-page navigation
-  // (chat to chat, feed/space to chat): the destination's history
-  // renders its leftover unanswered cards in stages just like a
-  // reload does, and without this they ring as brand-new prompts
+  // The same window is re-armed on in-page navigation (chat to
+  // chat, feed/space to chat): the destination's history renders
+  // its leftover unanswered cards in stages just like a reload
+  // does, and without this they ring as brand-new prompts
   // (observed 2026-12-12: opening a side chat toasted its leftover
-  // approval card). One window, one mechanism — navigation only
-  // moves its end. The card-count extension stays in force, since
-  // staged rendering is the same either way; the cap is re-armed
-  // with the window so extension cannot shrink it.
-  const LOAD_SETTLE_MS = 6000;
-  const NAV_SETTLE_MS = 3000;
-  const LOAD_SETTLE_EXTEND_MS = 3000;
-  const LOAD_SETTLE_CAP_MS = 20000;
-  const NAV_SETTLE_CAP_MS = 10000;
-  let loadSettleUntil = null;
-  let loadSettleCap = null;
+  // approval card; a shorter navigation window still let a stage
+  // arriving after it ring). One window, one mechanism, one set
+  // of constants — load and navigation differ only in what arms
+  // it. The cap is re-armed with the window so extension cannot
+  // shrink it.
+  const SETTLE_MS = 6000;
+  const SETTLE_EXTEND_MS = 3000;
+  const SETTLE_CAP_MS = 20000;
+  let settleUntil = null;
+  let settleCap = null;
   let lastDialogTotal = 0;
   // Pathname only: a query/hash change inside the same chat must
   // not open a settle window and swallow a real prompt.
@@ -1376,25 +1375,25 @@
       pathname !== null &&
       lastPathname !== null &&
       pathname !== lastPathname &&
-      loadSettleUntil !== null
+      settleUntil !== null
     ) {
-      loadSettleUntil = Math.max(loadSettleUntil, now + NAV_SETTLE_MS);
-      loadSettleCap = Math.max(loadSettleCap, now + NAV_SETTLE_CAP_MS);
+      settleUntil = Math.max(settleUntil, now + SETTLE_MS);
+      settleCap = Math.max(settleCap, now + SETTLE_CAP_MS);
     }
     if (pathname !== null) lastPathname = pathname;
-    if (loadSettleUntil === null) {
-      loadSettleUntil = now + LOAD_SETTLE_MS;
-      loadSettleCap = now + LOAD_SETTLE_CAP_MS;
-    } else if (now < loadSettleUntil && dialogTotal > lastDialogTotal) {
+    if (settleUntil === null) {
+      settleUntil = now + SETTLE_MS;
+      settleCap = now + SETTLE_CAP_MS;
+    } else if (now < settleUntil && dialogTotal > lastDialogTotal) {
       // History still rendering in stages: give it a little
       // longer, but never past the cap.
-      loadSettleUntil = Math.min(
-        loadSettleCap,
-        Math.max(loadSettleUntil, now + LOAD_SETTLE_EXTEND_MS),
+      settleUntil = Math.min(
+        settleCap,
+        Math.max(settleUntil, now + SETTLE_EXTEND_MS),
       );
     }
     lastDialogTotal = dialogTotal;
-    const settling = now < loadSettleUntil;
+    const settling = now < settleUntil;
 
     const currentCounts = new Map();
     const noteCard = (el, kind) => {
