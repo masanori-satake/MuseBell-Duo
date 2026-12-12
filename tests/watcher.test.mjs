@@ -1666,7 +1666,7 @@ test("a question card re-rings as a question, not an approval", async () => {
   assert.equal(w.notifyMessages()[1].title, "Muse が質問しています");
 });
 
-test("approval alerts off: no attention, background chats still ring", async () => {
+test("approval alerts off: no dot, card's own badge stays quiet", async () => {
   const timers = [];
   const w = loadWatcher({
     settings: { events: { approval: false } },
@@ -1677,11 +1677,45 @@ test("approval alerts off: no attention, background chats still ring", async () 
   await flush();
   await flush();
   w.advance(10000);
-  w.body.appendChild(approvalCard());
+  const card = approvalCard();
+  w.body.appendChild(card);
   badge.setAttribute("aria-label", "2 unread chats");
   w.tick();
   assert.equal(w.notifyMessages().length, 0);
   assert.equal(w.bell.isAttention(), false);
+  fireSidechatGrace(timers);
+  // The badge increase is the card itself surfacing in the
+  // sidebar, not another chat (real-machine, 2026-12-12).
+  assert.equal(w.notifyMessages().length, 0);
+  // Once the card is gone, a real background-chat increase rings.
+  card.remove();
+  w.tick();
+  badge.setAttribute("aria-label", "3 unread chats");
+  w.tick();
+  fireSidechatGrace(timers);
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["sidechat"],
+  );
+  assert.equal(w.bell.isAttention(), false);
+});
+
+test("a leftover card from the settle window does not suppress unread", async () => {
+  const timers = [];
+  const w = loadWatcher({
+    settings: { events: { approval: false } },
+    timers,
+  });
+  const badge = el("span", { "aria-label": "1 unread chats" });
+  w.body.appendChild(badge);
+  w.body.appendChild(approvalCard());
+  await flush();
+  await flush();
+  w.advance(10000);
+  w.tick();
+  assert.equal(w.bell.isAttention(), false);
+  badge.setAttribute("aria-label", "2 unread chats");
+  w.tick();
   fireSidechatGrace(timers);
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),

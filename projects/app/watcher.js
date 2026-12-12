@@ -1175,6 +1175,15 @@
   //   attention   how many of those arrived after the settle
   //               window and rang. The attention dot follows
   //               these only, so a leftover card holds no dot.
+  //   suppress    how many arrived after the settle window,
+  //               rang or not. While one is up, a badge increase
+  //               is that prompt surfacing in the sidebar, so
+  //               background-chat rings are suppressed — even
+  //               with approval alerts off, when the card itself
+  //               holds no dot (real-machine, 2026-12-12: the
+  //               card's own badge toasted as another chat).
+  //               A leftover absorbed during the settle window
+  //               never suppresses.
   //   isQuestion  question cards get the memory below, and their
   //               re-rings ring as questions, not approvals.
   //   reRingLeft  re-rings still owed for this card, or null until
@@ -1193,9 +1202,17 @@
   //               rings as before.
   const dialogState = new Map();
   const QUESTION_MEMORY_MS = 10 * 60 * 1000;
-  const promptActive = () => {
+  // Two readings of the same card state: the dot follows cards
+  // that rang (attention); unread suppression follows cards that
+  // arrived after the settle window (suppress), rang or not.
+  const attentionActive = () => {
     for (const entry of dialogState.values())
       if (entry.attention > 0) return true;
+    return false;
+  };
+  const promptActive = () => {
+    for (const entry of dialogState.values())
+      if (entry.suppress > 0) return true;
     return false;
   };
 
@@ -1403,6 +1420,7 @@
         entry = {
           count: 0,
           attention: 0,
+          suppress: 0,
           isQuestion: kind === "question",
           reRingLeft: null,
           memoryCount: 0,
@@ -1424,10 +1442,14 @@
         return;
       }
       entry.count = occurrence + 1;
-      // A card absorbed silently — still settling after load, or
-      // approval alerts turned off — holds no attention: no dot,
-      // and it must not suppress background-chat rings either.
-      if (settling || !settings.events.approval) return;
+      // A card absorbed during the settle window is a leftover:
+      // no dot, and it must not suppress background-chat rings.
+      if (settling) return;
+      // Past the settle window the card is live, so its own badge
+      // increase must not ring as another chat — even when
+      // approval alerts are off and it holds no dot.
+      entry.suppress += 1;
+      if (!settings.events.approval) return;
       entry.attention += 1;
       // The fingerprint keeps only the first 200 characters, so a
       // long shared preamble can make an approval card and a
@@ -1465,6 +1487,7 @@
           entry.reRingLeft = null;
           entry.count = 0;
           entry.attention = 0;
+          entry.suppress = 0;
         } else {
           dialogState.delete(key);
         }
@@ -1478,15 +1501,16 @@
         }
         entry.count = current;
         entry.attention = Math.min(entry.attention, current);
+        entry.suppress = Math.min(entry.suppress, current);
       }
       if (entry.count === 0 && entry.memoryUntil <= now)
         dialogState.delete(key);
     }
-    setAttention(promptActive());
+    setAttention(attentionActive());
 
     // Background chat unread activity. During the load settle
     // window the baseline simply follows the count (see above).
-    // While a prompt that rang on this page is still up, a badge
+    // While a prompt that arrived on this page is still up, a badge
     // increase is that same prompt surfacing in the sidebar, not
     // another chat: update the baseline silently so it does not
     // ring as "activity in a background chat" (observed
