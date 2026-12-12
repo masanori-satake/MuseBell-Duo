@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.6] - 2026-12-12
+
+### English
+
+- Restarting Muse with several unanswered question cards left in the history no longer toasts "Muse has a question" once per leftover card. The history renders in stages, so cards that were already there appeared sweep by sweep after load and each late batch counted as brand-new prompts. Approval and question cards now settle for a few seconds after load, like the unread baseline already did: cards appearing in that window are recorded silently, with no ring and no attention dot, and the window stretches a little while the card count keeps growing (capped, so real prompts are not postponed for long). A genuine prompt arriving inside the window is absorbed into the baseline — that is the accepted trade-off. Prompts after the window ring as before.
+
+### 日本語
+
+- 未回答の質問カードが複数残った状態で Muse を立ち上げ直しても、「Museが質問しています」のトーストが残っていたカードの数だけ立て続けに出なくなりました。履歴は段階的に描画されるため、もともとあったカードが読み込み後に少しずつ現れ、そのたびに新しい質問として数えられていました。承認カードと質問カードも、未読の基準値と同じように読み込み直後の数秒間は静かに記録するようにし、その間に現れたカードでは鳴らさず注意表示も付けません。カードの数が増え続けている間はその期間を少しだけ延ばします（上限付きで、本当のカードを長く待たせません）。その期間内に本当に来たカードも基準に吸収される点は、受け入れたトレードオフです。期間後のカードは従来通り鳴ります。
+
 ## [1.3.5] - 2026-12-12
 
 ### English

@@ -1111,7 +1111,21 @@
     window.clearTimeout(pendingSidechat.timer);
     pendingSidechat = null;
   }
-  let firstSweepDone = false;
+  // Approval/question cards settle after load just like the
+  // unread baseline: the history renders in stages, so leftover
+  // unanswered cards can appear sweep by sweep after the first
+  // one, and each late batch used to ring as brand-new prompts
+  // (observed 2026-12-12: restarting Muse toasted seven
+  // "Muse has a question" in a row). For a short window after
+  // the first sweep, cards are recorded as the silent baseline
+  // — no ring, no attention dot. While the card count keeps
+  // growing the window stretches a little, capped so a busy
+  // stream cannot postpone real prompts for long. A genuine
+  // prompt arriving inside the window is absorbed into the
+  // baseline; that is the accepted trade-off.
+  let dialogSettleUntil = null;
+  let dialogSettleCap = null;
+  let lastDialogTotal = 0;
   // fingerprint -> how many identical cards are currently seen. The
   // count matters: a second card with exactly the same wording as
   // an unanswered first one is a new prompt and must ring again
@@ -1147,6 +1161,8 @@
   // baseline simply follows the count; a genuine increase after
   // the window rings as before.
   const UNREAD_SETTLE_MS = 6000;
+  const DIALOG_SETTLE_EXTEND_MS = 3000;
+  const DIALOG_SETTLE_CAP_MS = 20000;
   let unreadSettleUntil = null;
 
   function fingerprint(el) {
@@ -1294,6 +1310,20 @@
     // rings again.
     const approvals = detectApprovals();
     const questions = detectQuestions(approvals);
+    const dialogTotal = approvals.length + questions.length;
+    if (dialogSettleUntil === null) {
+      dialogSettleUntil = now + UNREAD_SETTLE_MS;
+      dialogSettleCap = now + DIALOG_SETTLE_CAP_MS;
+    } else if (now < dialogSettleUntil && dialogTotal > lastDialogTotal) {
+      // History still rendering in stages: give it a little
+      // longer, but never past the cap.
+      dialogSettleUntil = Math.min(
+        dialogSettleCap,
+        Math.max(dialogSettleUntil, now + DIALOG_SETTLE_EXTEND_MS),
+      );
+    }
+    lastDialogTotal = dialogTotal;
+    const dialogsSettling = now < dialogSettleUntil;
     const currentCounts = new Map();
     const noteCard = (el, kind) => {
       const key = fingerprint(el);
@@ -1314,14 +1344,15 @@
         return;
       }
       seenDialogs.set(key, occurrence + 1);
-      // A card that newly appears after the first sweep holds the
-      // attention dot until it is answered or gone; cards already
-      // present at load never do (see attentionCards above).
-      if (firstSweepDone) {
+      // A card that newly appears after the settle window holds
+      // the attention dot until it is answered or gone; cards
+      // absorbed into the load-time baseline never do (see
+      // attentionCards above).
+      if (!dialogsSettling) {
         attentionCards.set(key, (attentionCards.get(key) || 0) + 1);
       }
       if (!settings.events.approval) return;
-      if (kind === "question" && !firstSweepDone) return;
+      if (dialogsSettling) return;
       notify(
         kind,
         kind === "question" ? t.questionTitle : t.approvalTitle,
@@ -1331,7 +1362,6 @@
     };
     approvals.forEach((el) => noteCard(el, "approval"));
     questions.forEach((el) => noteCard(el, "question"));
-    firstSweepDone = true;
     // Answered question cards still in the stream, by fingerprint:
     // their disappearance from detection means "answered", not
     // "virtualised away", so no memory is kept for them.

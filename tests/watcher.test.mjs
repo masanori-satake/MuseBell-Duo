@@ -244,7 +244,8 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
 
   // Fake clock for Date.now(): the watcher settles its unread
   // baseline for a few seconds after the first sweep, and each
-  // tick() below is one 2s interval sweep, so tick advances time.
+  // tick() below is one interval sweep past the post-load settle
+  // window, so tick advances time by 10s.
   // The Date constructor itself stays real (season/whisper math).
   let fakeNow = 1700000000000;
   class FakeDate extends Date {
@@ -275,13 +276,18 @@ function loadWatcher({ settings, timers, audioPeaks } = {}) {
     messages,
     events,
     tick: () => {
-      fakeNow += 2000;
+      fakeNow += 10000;
       if (intervalCallback) intervalCallback();
     },
     // Move the fake clock without sweeping (e.g. past the unread
     // settle window that follows the first sweep).
     advance: (ms) => {
       fakeNow += ms;
+    },
+    // One sweep 2s later, still inside the post-load settle window.
+    tickSmall: () => {
+      fakeNow += 2000;
+      if (intervalCallback) intervalCallback();
     },
     fireStorageChange: (next) =>
       storageListener &&
@@ -322,9 +328,11 @@ function approvalCard() {
 
 test("inline approval card (許可する/許可しない) notifies once", async () => {
   const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(10000); // past the post-load settle window
   w.body.appendChild(approvalCard());
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   assert.equal(w.notifyMessages()[0].kind, "approval");
   w.tick();
@@ -334,9 +342,11 @@ test("inline approval card (許可する/許可しない) notifies once", async 
 test("a new card rings again after the previous one disappears", async () => {
   const w = loadWatcher();
   const card = approvalCard();
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(card);
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   card.remove();
   w.tick();
@@ -374,9 +384,11 @@ test("a modal alertdialog rings once, not twice", async () => {
     el("div", {}, "実行しますか？"),
     el("div", {}, "", [button("許可する"), button("許可しない")]),
   ]);
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(dlg);
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(
     w.notifyMessages().filter((m) => m.kind === "approval").length,
     1,
@@ -385,9 +397,11 @@ test("a modal alertdialog rings once, not twice", async () => {
 
 test("an English 'Not now' / 'Allow' pair rings", async () => {
   const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(el("div", {}, "", [button("Allow"), button("Not now")]));
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   assert.equal(w.notifyMessages()[0].kind, "approval");
 });
@@ -606,7 +620,7 @@ test("row dots and switcher dots do not double-count the same unread", async () 
   w.body.appendChild(
     el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
   );
-  w.tick();
+  w.tickSmall();
   fireSidechatGrace(timers);
   assert.equal(w.notifyMessages().length, 0);
   // A second unread chat appears in both renderings: rings exactly once.
@@ -1022,9 +1036,11 @@ test("re-ring fires while the same card waits, up to the count", async () => {
     settings: { reRing: "3", reRingCount: 2 },
     timers,
   });
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(approvalCard());
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   const reRings = () => timers.filter((t) => t.ms === 3 * 60000);
   assert.equal(reRings().length, 1);
@@ -1045,9 +1061,11 @@ test("re-ring never fires after the card is answered", async () => {
     timers,
   });
   const card = approvalCard();
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(card);
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   card.remove();
   w.tick(); // sweep sees it gone and cancels the schedule
@@ -1062,9 +1080,11 @@ test("re-ring fire-time recheck fails quiet if the card vanished", async () => {
     timers,
   });
   const card = approvalCard();
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(card);
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   // Card disappears but no sweep has run yet, so nothing cancelled
   // the timer: the fire-time re-detection must still stop the ring.
@@ -1080,9 +1100,11 @@ test("a replacement card cancels the old schedule and starts its own", async () 
     timers,
   });
   const first = approvalCard();
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(first);
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   first.remove();
   const second = el("div", {}, "", [
@@ -1104,9 +1126,11 @@ test("re-ring off schedules nothing; turning it off mid-wait cancels", async () 
     settings: { reRing: "off", reRingCount: 3 },
     timers,
   });
+  await flush();
+  await flush();
+  off.advance(10000);
   off.body.appendChild(approvalCard());
-  await flush();
-  await flush();
+  off.tick();
   assert.equal(off.notifyMessages().length, 1);
   assert.equal(timers.filter((t) => t.ms >= 60000).length, 0);
 
@@ -1115,9 +1139,11 @@ test("re-ring off schedules nothing; turning it off mid-wait cancels", async () 
     settings: { reRing: "3", reRingCount: 3 },
     timers: timers2,
   });
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(approvalCard());
-  await flush();
-  await flush();
+  w.tick();
   assert.equal(w.notifyMessages().length, 1);
   w.fireStorageChange({ reRing: "off", reRingCount: 3 });
   timers2.filter((t) => t.ms === 3 * 60000).forEach((t) => t.fn());
@@ -1242,7 +1268,7 @@ test("unread rendered late after load does not toast; a later increase rings", a
   w.body.appendChild(
     el("span", { "data-testid": "hatch-side-chat-unread-indicator" }),
   );
-  w.tick();
+  w.tickSmall();
   fireSidechatGrace(timers);
   assert.equal(w.notifyMessages().length, 0);
   // After the settle window, a further increase is a real new
@@ -1256,6 +1282,62 @@ test("unread rendered late after load does not toast; a later increase rings", a
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["sidechat"],
+  );
+});
+
+test("leftover questions rendering in stages after load stay quiet", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  // Restarting with several unanswered questions in the history
+  // (2026-12-12): the stream renders in stages, so leftover cards
+  // appear sweep by sweep. None of them may ring or light the dot.
+  w.body.appendChild(realQuestionCard());
+  w.tickSmall();
+  w.body.appendChild(questionCard());
+  w.tickSmall();
+  w.body.appendChild(realQuestionCard());
+  w.tickSmall();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+  // Once rendering has settled, a genuinely new question rings.
+  w.advance(30000);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, "新しい質問ですか？"),
+      el("div", {}, "", [button("案Cで進める"), button("案Dで進める")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["question"],
+  );
+  assert.equal(w.bell.isAttention(), true);
+});
+
+test("leftover approval cards rendering in stages after load stay quiet", async () => {
+  const w = loadWatcher();
+  await flush();
+  await flush();
+  w.body.appendChild(approvalCard());
+  w.tickSmall();
+  w.body.appendChild(approvalCard());
+  w.tickSmall();
+  assert.equal(w.notifyMessages().length, 0);
+  assert.equal(w.bell.isAttention(), false);
+  // After the settle window a new approval card rings as before.
+  w.advance(30000);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, "別のアクションを許可しますか？"),
+      el("div", {}, "", [button("許可する"), button("許可しない")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
   );
 });
 
@@ -1377,9 +1459,11 @@ test("approving does not re-ring a leftover unanswered question", async () => {
 
 test("an approval card never rings as a question", async () => {
   const w = loadWatcher();
+  await flush();
+  await flush();
+  w.advance(10000);
   w.body.appendChild(approvalCard());
-  await flush();
-  await flush();
+  w.tick();
   assert.deepEqual(
     w.notifyMessages().map((m) => m.kind),
     ["approval"],
