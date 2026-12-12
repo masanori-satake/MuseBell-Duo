@@ -6,6 +6,11 @@
 
 const notificationTabs = new Map();
 
+// One toast per tab and kind: re-rings reuse the same notification
+// id, so the new toast replaces the previous one instead of stacking
+// close buttons on screen. Unknown kinds fall back to a shared id.
+const NOTIFY_KINDS = ["approval", "question", "completion", "sidechat", "test"];
+
 // Only plain strings of bounded length ever reach a notification, whatever
 // the sender put in the message.
 function cleanText(value, fallback, max) {
@@ -23,7 +28,8 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     !sender.url.startsWith("https://muse.ai/")
   )
     return;
-  const id = `musebell-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const kind = NOTIFY_KINDS.includes(msg.kind) ? msg.kind : "notice";
+  const id = `musebell-${sender.tab.id}-${kind}`;
   notificationTabs.set(id, {
     tabId: sender.tab.id,
     windowId: sender.tab.windowId,
@@ -35,7 +41,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
       title: cleanText(msg.title, "MuseBell-Duo", 120),
       message: cleanText(msg.message, "", 240),
       priority: 2,
-      requireInteraction: msg.kind === "approval",
+      requireInteraction: kind === "approval",
     })
     .catch(() => {});
 });
