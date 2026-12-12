@@ -1387,6 +1387,14 @@
       // and it must not suppress background-chat rings either.
       if (settling || !settings.events.approval) return;
       entry.attention += 1;
+      // The fingerprint keeps only the first 200 characters, so a
+      // long shared preamble can make an approval card and a
+      // question card share one entry. The re-ring follows the
+      // kind that rang last, so refresh it here rather than
+      // trusting the kind the entry was created with
+      // (real-machine, 2026-12-12: a question re-rang as an
+      // approval).
+      entry.isQuestion = kind === "question";
       notify(
         kind,
         kind === "question" ? t.questionTitle : t.approvalTitle,

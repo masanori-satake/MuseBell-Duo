@@ -1788,3 +1788,46 @@ test("an identical second card does not refill the re-ring count", async () => {
   assert.equal(w.notifyMessages().length, 3);
   assert.equal(timers.filter((t) => t.ms === 3 * 60000).length, 1);
 });
+
+test("a question sharing an approval card's fingerprint re-rings as a question", async () => {
+  // The fingerprint keeps only the first 200 characters, so a long
+  // shared preamble makes an approval card and a later question card
+  // collide on one entry. The question rings as a question first
+  // time; its re-ring must follow the kind that rang last, not the
+  // kind the entry was created with (real-machine, 2026-12-12).
+  const timers = [];
+  const w = loadWatcher({
+    settings: { reRing: "3", reRingCount: 1 },
+    timers,
+  });
+  await flush();
+  await flush();
+  w.advance(10000);
+  const preamble = "説明".repeat(150);
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, preamble + "実行を許可しますか？"),
+      el("div", {}, "", [button("許可する"), button("許可しない")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval"],
+  );
+  w.body.appendChild(
+    el("div", {}, "", [
+      el("div", {}, preamble + "どちらで進めますか？"),
+      el("div", {}, "", [button("案Aで進める"), button("案Bで進める")]),
+    ]),
+  );
+  w.tick();
+  assert.deepEqual(
+    w.notifyMessages().map((m) => m.kind),
+    ["approval", "question"],
+  );
+  const reRings = timers.filter((t) => t.ms === 3 * 60000);
+  reRings[reRings.length - 1].fn();
+  assert.equal(w.notifyMessages().length, 3);
+  assert.equal(w.notifyMessages()[2].kind, "question");
+});
