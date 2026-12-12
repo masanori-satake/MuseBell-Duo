@@ -31,7 +31,6 @@ Museのための呼び鈴。承認が必要になった時、長い待機が終�
 
 Museのための呼び鈴です。Muse（muse.ai）のウィンドウを見張り、あなたの番になった瞬間に、音またはメッセージで呼びます。
 
-
 - 音の鳴り分け: 承認、質問、長い待機の完了、別のチャットの投稿で、季節の音色はそのままに鳴り方の形が変わります。画面を見なくても「押すだけか、考える必要があるか」が分かります。
 - 質問カードの検知: 選択肢で聞かれたときも呼びます。新しく現れた質問でだけ鳴り、すでに表示されているものや回答済みのものでは鳴りません。
 - 音量スライダーと離席増幅: 音量を調整でき、タブを離れている間は少し大きく鳴ります。ウィスパーモード中は静かさを優先します。
@@ -49,6 +48,7 @@ Enterガード（任意）: 日本語入力では漢字の確定も送信も Ent
 季節の衣装とメロディー: 季節の日には呼び鈴ボタンが着替えて（クリスマスのサンタ帽、ハロウィンのかぼちゃ等）、鳴る音も短い季節のメロディーになります。設定で好きな季節を選んで、いつでも試せます。
 
 最近の更新:
+
 - 1.3.6（2026-12-12）: 音の鳴り分け、質問カードの検知、音量スライダー、離席増幅を追加。再読み込みや立ち上げ直しで残っていたカードが鳴らないよう、検知の誤認も細かく直しました。
 - 1.2.6（2026-12-09）: フィードなどチャット以外の画面でも、別のチャットの未読を検知できるようにしました。
 - 1.1.0（2026-12-08）: 未承認のまま時間がたったときの再鳴動を追加しました。
@@ -74,6 +74,7 @@ Call bell for your Muse: sound or notification alerts for approvals, long waits 
 A call bell for your Muse. MuseBell-Duo watches your Muse (muse.ai) window and rings — with a sound or a message notification — at the moments it becomes your turn:
 
 What's new (1.3.6):
+
 - A different ring for each moment: approval, a question, a long wait ending, and a post in another chat each ring with a different shape, keeping the seasonal melody's timbre. You can tell "just tap" from "needs thought" without looking at the screen.
 - Question-card detection: when Muse asks you to pick an option, you are called too. Only a newly appearing question rings; cards already on screen, and answered ones, stay quiet.
 - Volume slider and away boost: adjust the ring volume, and while the tab is hidden or the window inactive the ring is a little louder. Whisper mode keeps its quiet first.
@@ -91,6 +92,7 @@ Whisper mode: during meetings or a nap, the bell stays quiet and the edge of the
 Seasonal costumes and melodies: on seasonal days the bell button dresses up (a Santa hat at Christmas, a pumpkin face at Halloween) and the ring becomes a short seasonal melody. Pick any season in the settings to try it anytime.
 
 Recent updates:
+
 - 1.3.6 (2026-12-12): a different ring for each moment, question-card detection, a volume slider, and away boost. Detection was also refined so leftover cards no longer ring on reload or restart.
 - 1.2.6 (2026-12-09): unread activity in other chats is now detected from the Feed and other non-chat views too.
 - 1.1.0 (2026-12-08): re-ringing when an approval stays unanswered.
