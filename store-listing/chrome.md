@@ -114,4 +114,4 @@ Fully local, no tracking. It reads only the visible state of the Muse page (dial
 - データ収集: 開発者による収集・送信はなし。承認の履歴や宛先の記録も保持しない。保存するのは設定のみで、`chrome.storage.local` 内に限る。
 - リモートコード: 使用しない（すべてのコードはパッケージ内）。
 - トラッキング / 解析: なし。外部リクエストなし。
-- プライバシーポリシー: README の Privacy 節が現行の説明。提出時は申告フォームの要求に合わせて、公開 URL が必要かどうか確認する。
+- プライバシーポリシー: 公開URL `https://masanori-satake.github.io/MuseBell-Duo/privacy.html`（原稿はリポジトリ内 `projects/web/privacy.html`）。ストア側へのURL登録は未実施で、提出時に登録すること。
