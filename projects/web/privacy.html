@@ -5,26 +5,65 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy Policy / プライバシーポリシー - MuseBell-Duo</title>
     <style>
-      :root { color-scheme: light dark; }
+      :root {
+        color-scheme: light dark;
+      }
       body {
-        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-        margin: 0; line-height: 1.7;
-        background: #ffffff; color: #1a1c1e;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        margin: 0;
+        line-height: 1.7;
+        background: #ffffff;
+        color: #1a1c1e;
       }
       header {
-        background: #0d8f9f; color: #ffffff;
-        padding: 1rem 1.5rem; font-weight: bold;
+        background: #0d8f9f;
+        color: #ffffff;
+        padding: 1rem 1.5rem;
+        font-weight: bold;
       }
-      header a { color: #ffffff; text-decoration: none; }
-      main { max-width: 800px; margin: 0 auto; padding: 1.5rem; }
-      h1 { color: #0d8f9f; border-bottom: 2px solid #0d8f9f; padding-bottom: 0.4rem; }
-      h2 { margin-top: 2rem; }
-      code { background: rgba(13, 143, 159, 0.12); padding: 0.1em 0.35em; border-radius: 4px; }
-      footer { text-align: center; padding: 2rem 1rem; opacity: 0.75; }
+      header a {
+        color: #ffffff;
+        text-decoration: none;
+      }
+      main {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 1.5rem;
+      }
+      h1 {
+        color: #0d8f9f;
+        border-bottom: 2px solid #0d8f9f;
+        padding-bottom: 0.4rem;
+      }
+      h2 {
+        margin-top: 2rem;
+      }
+      code {
+        background: rgba(13, 143, 159, 0.12);
+        padding: 0.1em 0.35em;
+        border-radius: 4px;
+      }
+      footer {
+        text-align: center;
+        padding: 2rem 1rem;
+        opacity: 0.75;
+      }
       @media (prefers-color-scheme: dark) {
-        body { background: #14181a; color: #e6e9ea; }
-        h1 { color: #4fc3cf; border-bottom-color: #4fc3cf; }
-        a { color: #4fc3cf; }
+        body {
+          background: #14181a;
+          color: #e6e9ea;
+        }
+        h1 {
+          color: #4fc3cf;
+          border-bottom-color: #4fc3cf;
+        }
+        a {
+          color: #4fc3cf;
+        }
       }
     </style>
   </head>
@@ -50,15 +89,15 @@
 
       <h3>2. Data handled and where it is stored</h3>
       <p>
-        MuseBell-Duo runs only on <code>https://muse.ai/</code> pages. To
-        decide when to ring, it reads only the visible state of the Muse page:
-        whether an approval or question dialog/card is showing (including the
-        labels of its buttons, the presence of an input field, and the size and
-        structure of the card), busy indicators (<code>aria-busy</code>), and
-        the unread badge and its count in the chat navigation. This page state
-        is held only in memory while the page is open; the content of your
-        chats, approvals, or questions is never recorded or stored, and no
-        history of approvals or notifications is kept.
+        MuseBell-Duo runs only on <code>https://muse.ai/</code> pages. To decide
+        when to ring, it reads only the visible state of the Muse page: whether
+        an approval or question dialog/card is showing (including the labels of
+        its buttons, the presence of an input field, and the size and structure
+        of the card), busy indicators (<code>aria-busy</code>), and the unread
+        badge and its count in the chat navigation. This page state is held only
+        in memory while the page is open; the content of your chats, approvals,
+        or questions is never recorded or stored, and no history of approvals or
+        notifications is kept.
       </p>
       <p>
         The only data stored is your settings (which events ring, the wait
@@ -77,25 +116,35 @@
         example, that Muse is waiting for your input); page content is never
         included in a notification. If you enable the optional notification
         category tag, a fixed category string such as
-        <code>[musebell:approval]</code> is appended to the notification body
-        on your own device, for tools you run yourself; the extension itself
-        still sends nothing anywhere.
+        <code>[musebell:approval]</code> is appended to the notification body on
+        your own device, for tools you run yourself; the extension itself still
+        sends nothing anywhere.
       </p>
 
       <h3>4. Permissions and their purposes</h3>
       <ul>
-        <li><code>storage</code>: to save your settings in <code>chrome.storage.local</code> on your device.</li>
-        <li><code>notifications</code>: to show OS notifications when it is your turn.</li>
-        <li>Host permission and content scripts for <code>https://muse.ai/*</code> only: to read the visible state of the Muse page as described above and to show the floating bell button and settings panel on that page. No other site is accessed.</li>
+        <li>
+          <code>storage</code>: to save your settings in
+          <code>chrome.storage.local</code> on your device.
+        </li>
+        <li>
+          <code>notifications</code>: to show OS notifications when it is your
+          turn.
+        </li>
+        <li>
+          Host permission and content scripts for
+          <code>https://muse.ai/*</code> only: to read the visible state of the
+          Muse page as described above and to show the floating bell button and
+          settings panel on that page. No other site is accessed.
+        </li>
       </ul>
 
       <h3>5. Retention and deletion</h3>
       <p>
-        Settings remain in <code>chrome.storage.local</code> until you
-        uninstall the extension or clear the browser's extension data, at which
-        point they are deleted. In-memory page state disappears when the page
-        or browser is closed. There is no sync, so nothing is retained
-        elsewhere.
+        Settings remain in <code>chrome.storage.local</code> until you uninstall
+        the extension or clear the browser's extension data, at which point they
+        are deleted. In-memory page state disappears when the page or browser is
+        closed. There is no sync, so nothing is retained elsewhere.
       </p>
 
       <h3>6. Disclosure to third parties</h3>
@@ -113,7 +162,9 @@
       <h3>8. Contact</h3>
       <p>
         Questions about privacy are welcome via
-        <a href="https://github.com/masanori-satake/MuseBell-Duo/issues">GitHub Issues</a>.
+        <a href="https://github.com/masanori-satake/MuseBell-Duo/issues"
+          >GitHub Issues</a
+        >.
       </p>
 
       <h2>日本語</h2>
@@ -159,9 +210,19 @@
 
       <h3>4. 権限の利用目的</h3>
       <ul>
-        <li><code>storage</code>: 設定を端末内の <code>chrome.storage.local</code> に保存するため。</li>
-        <li><code>notifications</code>: あなたの番になったときに OS 通知を表示するため。</li>
-        <li><code>https://muse.ai/*</code> のみへのホスト権限とコンテンツスクリプト: 上記のとおり Muse ページの見える状態を読み、呼び鈴ボタンと設定パネルをそのページに表示するため。他のサイトにはアクセスしません。</li>
+        <li>
+          <code>storage</code>: 設定を端末内の
+          <code>chrome.storage.local</code> に保存するため。
+        </li>
+        <li>
+          <code>notifications</code>: あなたの番になったときに OS
+          通知を表示するため。
+        </li>
+        <li>
+          <code>https://muse.ai/*</code>
+          のみへのホスト権限とコンテンツスクリプト: 上記のとおり Muse
+          ページの見える状態を読み、呼び鈴ボタンと設定パネルをそのページに表示するため。他のサイトにはアクセスしません。
+        </li>
       </ul>
 
       <h3>5. 保持と削除</h3>
@@ -181,14 +242,15 @@
 
       <h3>7. ポリシーの変更</h3>
       <p>
-        本ポリシーを変更する場合は、最終更新日を改めて本ページに
-        掲載します。
+        本ポリシーを変更する場合は、最終更新日を改めて本ページに 掲載します。
       </p>
 
       <h3>8. 問い合わせ</h3>
       <p>
         プライバシーに関するご質問は
-        <a href="https://github.com/masanori-satake/MuseBell-Duo/issues">GitHub Issues</a>
+        <a href="https://github.com/masanori-satake/MuseBell-Duo/issues"
+          >GitHub Issues</a
+        >
         へお願いします。
       </p>
     </main>
