@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy / プライバシーポリシー - MuseBell-Duo</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        margin: 0; line-height: 1.7;
+        background: #ffffff; color: #1a1c1e;
+      }
+      header {
+        background: #0d8f9f; color: #ffffff;
+        padding: 1rem 1.5rem; font-weight: bold;
+      }
+      header a { color: #ffffff; text-decoration: none; }
+      main { max-width: 800px; margin: 0 auto; padding: 1.5rem; }
+      h1 { color: #0d8f9f; border-bottom: 2px solid #0d8f9f; padding-bottom: 0.4rem; }
+      h2 { margin-top: 2rem; }
+      code { background: rgba(13, 143, 159, 0.12); padding: 0.1em 0.35em; border-radius: 4px; }
+      footer { text-align: center; padding: 2rem 1rem; opacity: 0.75; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #14181a; color: #e6e9ea; }
+        h1 { color: #4fc3cf; border-bottom-color: #4fc3cf; }
+        a { color: #4fc3cf; }
+      }
+    </style>
+  </head>
+  <body>
+    <header><a href="index.html">MuseBell-Duo</a></header>
+    <main>
+      <h1>Privacy Policy / プライバシーポリシー</h1>
+      <p>
+        Target extension / 対象拡張機能: MuseBell-Duo<br />
+        Last updated / 最終更新日: 2026-12-20<br />
+        Developer / 開発者: masanori-satake
+      </p>
+      <p><strong>100% Local / 完全ローカル</strong></p>
+
+      <h2>English</h2>
+
+      <h3>1. Basic policy</h3>
+      <p>
+        The developer does not collect any user data. MuseBell-Duo contains no
+        telemetry, analytics, advertising, or tracking, and it makes no external
+        network requests. It has no server of its own.
+      </p>
+
+      <h3>2. Data handled and where it is stored</h3>
+      <p>
+        MuseBell-Duo runs only on <code>https://muse.ai/</code> pages. To
+        decide when to ring, it reads only the visible state of the Muse page:
+        whether an approval or question dialog/card is showing (including the
+        labels of its buttons, the presence of an input field, and the size and
+        structure of the card), busy indicators (<code>aria-busy</code>), and
+        the unread badge and its count in the chat navigation. This page state
+        is held only in memory while the page is open; the content of your
+        chats, approvals, or questions is never recorded or stored, and no
+        history of approvals or notifications is kept.
+      </p>
+      <p>
+        The only data stored is your settings (which events ring, the wait
+        threshold, delivery method, volume, re-ring options, whisper-mode time
+        windows, the Enter guard, season display, and the optional notification
+        category tag), saved in <code>chrome.storage.local</code> on your
+        device. The background worker additionally keeps, in memory only, which
+        tab and window each notification belongs to, so that clicking a
+        notification can return you to that tab.
+      </p>
+
+      <h3>3. External transmission</h3>
+      <p>
+        None. Nothing is sent to the developer or to any external server, and
+        there is no sync feature. Notifications show fixed, generic text (for
+        example, that Muse is waiting for your input); page content is never
+        included in a notification. If you enable the optional notification
+        category tag, a fixed category string such as
+        <code>[musebell:approval]</code> is appended to the notification body
+        on your own device, for tools you run yourself; the extension itself
+        still sends nothing anywhere.
+      </p>
+
+      <h3>4. Permissions and their purposes</h3>
+      <ul>
+        <li><code>storage</code>: to save your settings in <code>chrome.storage.local</code> on your device.</li>
+        <li><code>notifications</code>: to show OS notifications when it is your turn.</li>
+        <li>Host permission and content scripts for <code>https://muse.ai/*</code> only: to read the visible state of the Muse page as described above and to show the floating bell button and settings panel on that page. No other site is accessed.</li>
+      </ul>
+
+      <h3>5. Retention and deletion</h3>
+      <p>
+        Settings remain in <code>chrome.storage.local</code> until you
+        uninstall the extension or clear the browser's extension data, at which
+        point they are deleted. In-memory page state disappears when the page
+        or browser is closed. There is no sync, so nothing is retained
+        elsewhere.
+      </p>
+
+      <h3>6. Disclosure to third parties</h3>
+      <p>
+        None. No data is provided to third parties, because no data leaves your
+        browser.
+      </p>
+
+      <h3>7. Changes to this policy</h3>
+      <p>
+        If this policy changes, the updated text will be published on this page
+        with a new last-updated date.
+      </p>
+
+      <h3>8. Contact</h3>
+      <p>
+        Questions about privacy are welcome via
+        <a href="https://github.com/masanori-satake/MuseBell-Duo/issues">GitHub Issues</a>.
+      </p>
+
+      <h2>日本語</h2>
+
+      <h3>1. 基本方針</h3>
+      <p>
+        開発者はユーザーデータを一切収集しません。MuseBell-Duo には
+        テレメトリ、アクセス解析、広告、追跡の仕組みはなく、外部への
+        ネットワーク通信も行いません。開発者のサーバーもありません。
+      </p>
+
+      <h3>2. 扱うデータと保存場所</h3>
+      <p>
+        MuseBell-Duo は <code>https://muse.ai/</code> のページでのみ
+        動作します。鳴らすかどうかを判断するため、Muse ページの見える
+        状態だけを読みます。具体的には、承認・質問のダイアログやカードが
+        表示されているかどうか（ボタンのラベル、入力欄の有無、カードの
+        大きさや構造を含みます）、処理中表示（<code>aria-busy</code>）、
+        チャットナビゲーションの未読バッジとその件数です。このページ状態は
+        ページを開いている間のメモリ上でのみ保持され、チャット・承認・
+        質問の内容が記録・保存されることはありません。承認や通知の履歴も
+        残しません。
+      </p>
+      <p>
+        保存されるのは設定だけです（鳴らすイベント、待機の閾値、鳴らし方、
+        音量、再鳴動、ウィスパーモードの時間帯、Enter ガード、季節表示、
+        任意の通知カテゴリ付与）。保存先はお使いの端末内の
+        <code>chrome.storage.local</code> です。バックグラウンド側では、
+        通知をクリックしたときに元のタブへ戻れるよう、通知とタブ・
+        ウィンドウの対応をメモリ上でのみ保持します。
+      </p>
+
+      <h3>3. 外部送信</h3>
+      <p>
+        ありません。開発者や外部サーバーへ何も送信せず、同期機能も
+        ありません。通知に表示されるのは固定の一般的な文面（たとえば
+        入力を待っている旨）だけで、ページの内容が含まれることは
+        ありません。任意の通知カテゴリ付与を有効にした場合、
+        <code>[musebell:approval]</code> のような固定のカテゴリ文字列が
+        お使いの端末上で通知本文の末尾に付きます。これは利用者自身が
+        動かすツール向けのもので、拡張機能自体はどこにも送信しません。
+      </p>
+
+      <h3>4. 権限の利用目的</h3>
+      <ul>
+        <li><code>storage</code>: 設定を端末内の <code>chrome.storage.local</code> に保存するため。</li>
+        <li><code>notifications</code>: あなたの番になったときに OS 通知を表示するため。</li>
+        <li><code>https://muse.ai/*</code> のみへのホスト権限とコンテンツスクリプト: 上記のとおり Muse ページの見える状態を読み、呼び鈴ボタンと設定パネルをそのページに表示するため。他のサイトにはアクセスしません。</li>
+      </ul>
+
+      <h3>5. 保持と削除</h3>
+      <p>
+        設定は、拡張機能をアンインストールするか、ブラウザの拡張機能
+        データを削除するまで <code>chrome.storage.local</code> に残り、
+        その時点で削除されます。メモリ上のページ状態は、ページや
+        ブラウザを閉じると消えます。同期はないため、他の場所に残る
+        データはありません。
+      </p>
+
+      <h3>6. 第三者提供</h3>
+      <p>
+        ありません。データがブラウザの外に出ることがないため、第三者に
+        提供されることもありません。
+      </p>
+
+      <h3>7. ポリシーの変更</h3>
+      <p>
+        本ポリシーを変更する場合は、最終更新日を改めて本ページに
+        掲載します。
+      </p>
+
+      <h3>8. 問い合わせ</h3>
+      <p>
+        プライバシーに関するご質問は
+        <a href="https://github.com/masanori-satake/MuseBell-Duo/issues">GitHub Issues</a>
+        へお願いします。
+      </p>
+    </main>
+    <footer>&copy; 2026 masanori-satake</footer>
+  </body>
+</html>

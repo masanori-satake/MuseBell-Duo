@@ -3,6 +3,16 @@
 All notable changes to MuseBell-Duo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [1.3.10] - 2026-12-20
+
+### English
+
+- Added a standalone privacy policy page (`projects/web/privacy.html`, English and Japanese, last updated 2026-12-20) in the series-standard form, with a minimal landing page (`projects/web/index.html`) linking to it, and pointed the README privacy badge at the published URL. The policy states the actual behaviour verified against the code: it reads only the visible state of the muse.ai page (dialogs/cards, busy indicators, unread badge) in memory, records no chat, approval, or notification history, stores only settings in `chrome.storage.local`, and makes no external requests (100% Local). No behaviour change, and no store submission for this version; registering the privacy policy URL in the stores is a separate step.
+
+### 日本語
+
+- シリーズ標準の型で、独立したプライバシーポリシーページ（`projects/web/privacy.html`、日英併記、最終更新日2026-12-20）を新設し、そこへリンクする最小のランディングページ（`projects/web/index.html`）も置きました。READMEのプライバシーバッヂは公開URLへ向けています。内容は実コードで裏を取った実態どおりで、読むのは muse.ai ページの見える状態（ダイアログ／カード、処理中表示、未読バッジ）をメモリ上でのみ、チャット・承認・通知の履歴は記録せず、保存するのは `chrome.storage.local` の設定だけで、外部通信はありません（100% Local）。動作の変更はなく、この版はストアへ提出しません。ストア側へのプライバシーポリシーURL登録は別途行います。
+
 ## [1.3.9] - 2026-12-13
 
 ### English
